@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.bak
+dist/
+data/
+history/
+gates.json

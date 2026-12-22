@@ -1,0 +1,68 @@
+name: System Readiness Start Checks
+description: Starts the readiness checks on one system. Read the result a few minutes later
+provision_on_install: true
+trigger:
+    next:
+        - get_device_details
+    name: On demand
+    type: On demand
+    parameters:
+        type: object
+        properties:
+            device_id:
+                type: string
+                description: The system to check (host ID)
+            tool_path:
+                type: string
+                description: Full path of the System Readiness folder on that system or a share
+        required:
+            - device_id
+            - tool_path
+actions:
+    get_device_details:
+        id: 6265dc947cc2252f74a5f25261ac36a9
+        next:
+            - is_windows
+        properties:
+            device_id: "${data['device_id']}"
+        version_constraint: ~1
+    start_windows:
+        id: rtr_scripts.readiness_windows
+        next:
+            - print_windows
+        properties:
+            device_id: "${data['device_id']}"
+            action: start
+            tool_path: "${data['tool_path']}"
+        version_constraint: ~0
+    start_linux:
+        id: rtr_scripts.readiness_linux
+        next:
+            - print_linux
+        properties:
+            device_id: "${data['device_id']}"
+            action: start
+            tool_path: "${data['tool_path']}"
+        version_constraint: ~0
+    print_windows:
+        id: aadbf530e35fc452a032f5f8acaaac2a
+        properties:
+            text_data: "${data['start_windows.RTR.App_readiness_windows.system']}: ${data['start_windows.RTR.App_readiness_windows.status']} ${data['start_windows.RTR.App_readiness_windows.fix']}"
+        version_constraint: ~1
+    print_linux:
+        id: aadbf530e35fc452a032f5f8acaaac2a
+        properties:
+            text_data: "${data['start_linux.RTR.App_readiness_linux.system']}: ${data['start_linux.RTR.App_readiness_linux.status']} ${data['start_linux.RTR.App_readiness_linux.fix']}"
+        version_constraint: ~1
+conditions:
+    is_windows:
+        expression: get_device_details.Device.GetDetails.Platform:'Windows'
+        next:
+            - start_windows
+        display:
+            - Platform is equal to Windows
+        else:
+            - start_linux
+output_fields:
+    - start_windows.RTR.App_readiness_windows.status
+    - start_linux.RTR.App_readiness_linux.status

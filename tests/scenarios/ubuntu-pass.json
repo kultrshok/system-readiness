@@ -1,0 +1,59 @@
+{
+	"platform": "linux",
+	"hostname": "db02",
+	"now": "2026-12-22T12:00:00+00:00",
+	"admin": true,
+	"address": "10.0.0.22",
+	"files": {
+		"/etc/os-release": "PRETTY_NAME=\"Ubuntu 24.04.3 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nID=ubuntu\nID_LIKE=debian\n"
+	},
+	"paths": [
+		"/opt/CrowdStrike/falconctl",
+		"/var/lib/dpkg/status"
+	],
+	"commands": {
+		"uname -r": [
+			0,
+			"6.8.0-90-generic\n"
+		],
+		"systemctl show -p LoadState -p ActiveState falcon-sensor": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
+		],
+		"/opt/CrowdStrike/falconctl -g --rfm-state": [
+			0,
+			"rfm-state=false.\n"
+		],
+		"/opt/CrowdStrike/falconctl -g --aid": [
+			0,
+			"aid=\"0123456789abcdef0123456789abcdef\".\n"
+		],
+		"systemctl show -p LoadState -p ActiveState taniumclient": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
+		],
+		"systemctl show -p LoadState -p ActiveState TaniumClient": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"systemctl show -p LoadState -p ActiveState cribl-edge": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
+		],
+		"systemctl show -p LoadState -p ActiveState cribl": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"apt --version": [
+			0,
+			"apt 2.8.3 (amd64)\n"
+		],
+		"apt list --upgradable": [
+			0,
+			"Listing...\n"
+		]
+	},
+	"times": {
+		"/var/lib/apt/lists/*security*Release": "2026-12-22T01:00:00+00:00"
+	}
+}

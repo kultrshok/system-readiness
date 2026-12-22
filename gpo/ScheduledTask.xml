@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<TaskV2 clsid="{D8896631-B747-47a7-84A6-C155337F3BC8}" name="System Readiness" image="2" changed="2026-12-22 12:00:00" uid="{6E0E2D0B-6C2A-4B39-9C53-1B7C5D0F4A11}" userContext="0" removePolicy="0">
+	<Properties action="U" name="System Readiness" runAs="NT AUTHORITY\System" logonType="S4U">
+		<Task version="1.2">
+			<RegistrationInfo><Author>Group Policy</Author><Description>Runs the System Readiness checks and writes the report where settings.ini says.</Description></RegistrationInfo>
+			<Principals><Principal id="Author"><UserId>NT AUTHORITY\System</UserId><LogonType>S4U</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
+			<Settings>
+				<IdleSettings><Duration>PT10M</Duration><WaitTimeout>PT1H</WaitTimeout><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
+				<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+				<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+				<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+				<AllowHardTerminate>true</AllowHardTerminate>
+				<StartWhenAvailable>true</StartWhenAvailable>
+				<RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>
+				<Enabled>true</Enabled>
+				<Hidden>false</Hidden>
+				<ExecutionTimeLimit>PT4H</ExecutionTimeLimit>
+				<Priority>7</Priority>
+			</Settings>
+			<Triggers><CalendarTrigger><StartBoundary>2026-01-01T09:00:00</StartBoundary><Enabled>true</Enabled><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger></Triggers>
+			<Actions Context="Author"><Exec><Command>\\server\Tools$\SystemReadiness\Scheduled Run.cmd</Command></Exec></Actions>
+		</Task>
+	</Properties>
+</TaskV2>

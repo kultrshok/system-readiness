@@ -1,0 +1,141 @@
+{
+	"version": 1,
+	"gates": [
+		{
+			"id": "crowdstrike",
+			"name": "CrowdStrike agent",
+			"type": "crowdstrike",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"stoppedSeverity": "red",
+				"healthSeverity": "red"
+			}
+		},
+		{
+			"id": "system-updates",
+			"name": "System updates",
+			"type": "os_updates",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"otherSeverity": "warning",
+				"restartSeverity": "red",
+				"supportSeverity": "red",
+				"extendedSupport": false,
+				"maxAgeDays": 7
+			}
+		},
+		{
+			"id": "known-cves",
+			"name": "Known CVEs",
+			"type": "cve_scan",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"autoUpdate": true,
+				"maxAgeDays": 7,
+				"minScore": 0,
+				"unmatchedSeverity": "warning",
+				"openSeverity": "warning",
+				"accepted": []
+			}
+		},
+		{
+			"id": "cloudflare",
+			"name": "Cloudflare",
+			"type": "cloudflare",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"unverifiedSeverity": "warning"
+			}
+		},
+		{
+			"id": "tanium",
+			"name": "Tanium agent",
+			"type": "agent",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"help": [
+				"Get the Tanium client from your software portal or the Tanium team. The installer has to come with your own tanium-init.dat file. Without it the client doesn't know who to call.",
+				"Windows: Run the installer (admin), then look for Tanium Client in services.msc. It has to say Running.",
+				"Debian: Install it from its folder (admin): sudo dpkg -i taniumclient*.deb",
+				"Red Hat: Install it from its folder (admin): sudo dnf install ./TaniumClient*.rpm",
+				"Amazon: Install it from its folder (admin): sudo yum install ./TaniumClient*.rpm",
+				"SUSE: Install it from its folder (admin): sudo zypper install ./TaniumClient*.rpm",
+				"Linux: Put your own file in place (admin): sudo cp tanium-init.dat /opt/Tanium/TaniumClient/",
+				"Linux: Start it, now and after every restart (admin): sudo systemctl enable --now taniumclient",
+				"Run the checks again to prove it worked.",
+				"https://docs.tanium.com/en/user-guides/core-platform/tanium-client/2026h2/troubleshooting"
+			],
+			"why": "You can't fix what you can't see. Without Tanium, this system drops off the patch team's map.",
+			"options": {
+				"windowsServices": [
+					"Tanium Client"
+				],
+				"linuxServices": [
+					"taniumclient",
+					"TaniumClient"
+				],
+				"windowsPaths": [
+					"%ProgramFiles(x86)%\\Tanium\\Tanium Client\\TaniumClient.exe",
+					"%ProgramFiles%\\Tanium\\Tanium Client\\TaniumClient.exe"
+				],
+				"linuxPaths": [
+					"/opt/Tanium/TaniumClient"
+				],
+				"stoppedSeverity": "warning"
+			}
+		},
+		{
+			"id": "cribl",
+			"name": "Cribl agent",
+			"type": "agent",
+			"enabled": true,
+			"severity": "warning",
+			"platform": "both",
+			"help": [
+				"In Cribl, open the Edge fleet this system belongs to and choose Add/Update Edge Node. It gives you an install command with your leader address and token already in it.",
+				"Windows: Run that command from an admin command prompt (admin), then look for Cribl in services.msc. It has to say Running.",
+				"Linux: Paste that command into a terminal and run it (admin).",
+				"Linux: Check that it's alive: systemctl status cribl-edge   has to say active (running).",
+				"Run the checks again to prove it worked.",
+				"https://docs.cribl.io/edge/deploy-windows/",
+				"https://docs.cribl.io/edge/deploy-linux/"
+			],
+			"why": "Logs are how we find out what happened. Without Cribl, this system's side of the story never gets told.",
+			"options": {
+				"windowsServices": [
+					"cribl",
+					"cribl-edge"
+				],
+				"linuxServices": [
+					"cribl-edge",
+					"cribl"
+				],
+				"windowsPaths": [
+					"%ProgramFiles%\\Cribl"
+				],
+				"linuxPaths": [
+					"/opt/cribl-edge",
+					"/opt/cribl"
+				],
+				"stoppedSeverity": "warning"
+			}
+		}
+	]
+}
