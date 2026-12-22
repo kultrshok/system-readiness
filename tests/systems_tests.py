@@ -274,6 +274,20 @@ class DashboardWindow(SystemsCase):
 			self.assertIs(chart.box, box)
 			self.assertTrue(box.winfo_viewable())
 		chart.hide()
+		# the keyboard gets to the same place as the mouse
+		chart.mark(1)
+		self.assertTrue(chart.find_withtag("mark"))
+		wanted = chart.areas[1][4]
+		chart.areas[chart.marked][5]()
+		self.assertTrue(screen.allButton.winfo_manager(), wanted)
+		screen.allButton.invoke()
+		self.assertEqual((len(screen.shownRows), screen.allButton.winfo_manager()), (len(screen.rows), ""))
+		screen.sort("system")
+		names = [row["system"].lower() for row in screen.shownRows.values()]
+		self.assertEqual(names, sorted(names))
+		screen.sort("system")
+		self.assertEqual([row["system"].lower() for row in screen.shownRows.values()], sorted(names, reverse=True))
+		screen.sort("state")
 		screen.showList({"group": ("Kind", {"Servers"}, "Servers")})
 		self.assertEqual(len(screen.shownRows), 3)
 		screen.showList({"gate": "CrowdStrike agent"})

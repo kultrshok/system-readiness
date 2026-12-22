@@ -7,11 +7,12 @@ from tkinter import font as tkfont, ttk
 import crash_log
 import gates
 
-NAVY, INK, GRAY, LINE, PAGE, CARD, LINK = "#1F3A5F", "#1F2937", "#6B7280", "#D1D5DB", "#F3F4F6", "#FFFFFF", "#1D4ED8"
+NAVY, INK, GRAY, LINE, PAGE, CARD, LINK = "#1F3A5F", "#1F2937", "#4B5563", "#D1D5DB", "#F3F4F6", "#FFFFFF", "#1D4ED8"
 STATUS = {
 	gates.PASS: ("PASS", "#15803D"), gates.WARNING: ("WARNING", "#B45309"), gates.RED: ("BLOCKED", "#B91C1C"),
-	gates.NA: ("N/A", "#6B7280"), None: ("NOT RUN", "#9CA3AF"),
+	gates.NA: ("N/A", "#6B7280"), None: ("NOT RUN", "#6B7280"),
 }
+NAV = "#14283F"
 MAX_SHOWN = 60
 TIP_DELAY = 450
 
@@ -19,6 +20,15 @@ TIP_DELAY = 450
 def face(size, *style):
 	"""The window's own font in another size."""
 	return (tkfont.nametofont("TkDefaultFont").actual("family"), size, *style)
+
+
+def scale(root):
+	"""How much larger than normal this screen draws text. Sizes in pixels have to grow with it."""
+	return max(1.0, float(root.tk.call("tk", "scaling")) / 1.3334)
+
+
+def lineHeight(root, size=10):
+	return tkfont.Font(root, face(size)).metrics("linespace")
 
 
 def styles(root):
@@ -36,12 +46,32 @@ def styles(root):
 	style.configure("Part.TLabel", background=CARD, font=(family, 10, "bold"))
 	style.configure("Name.TLabel", background=CARD, font=(family, 11, "bold"))
 	style.configure("TButton", width=-1, padding=(12, 6), background="#E5E7EB", bordercolor=LINE, relief="flat")
-	style.map("TButton", background=[("active", "#D1D5DB"), ("disabled", "#F3F4F6")], foreground=[("disabled", "#9CA3AF")])
+	style.map("TButton", background=[("active", "#D1D5DB"), ("disabled", "#F3F4F6")], foreground=[("disabled", "#6B7280")])
 	style.configure("Main.TButton", background=NAVY, foreground="#FFFFFF", bordercolor=NAVY)
-	style.map("Main.TButton", background=[("disabled", "#9CA3AF"), ("active", "#2B4F80")], foreground=[("disabled", "#F3F4F6")])
+	style.map("Main.TButton", background=[("disabled", "#6B7280"), ("active", "#2B4F80")], foreground=[("disabled", "#FFFFFF")])
 	style.configure("Light.TButton", background="#FFFFFF", foreground=NAVY, bordercolor="#FFFFFF")
+	# the screens along the top: the open one looks like the page it belongs to
+	style.configure("Nav.TButton", background=NAV, foreground="#FFFFFF", bordercolor=NAV, lightcolor=NAV, darkcolor=NAV, padding=(16, 9))
+	style.map("Nav.TButton", background=[("disabled", NAV), ("active", "#2B4F80")], foreground=[("disabled", "#9CA3AF")])
+	style.configure("Open.Nav.TButton", background=PAGE, foreground=NAVY, bordercolor=PAGE, lightcolor=PAGE, darkcolor=PAGE, font=(family, 10, "bold"))
+	style.map("Open.Nav.TButton", background=[("disabled", PAGE), ("active", PAGE)], foreground=[("disabled", NAVY)])
+	# whoever works with the keyboard has to see where they are
+	for name, ring in (("TButton", INK), ("Main.TButton", "#FFFFFF"), ("Light.TButton", NAVY), ("Nav.TButton", "#FFFFFF"), ("Open.Nav.TButton", NAVY)):
+		style.configure(name, focuscolor=ring)
+		# a solid frame as well: the dotted line alone is easy to miss
+		style.map(name, relief=[("focus", "raised")], **{part: [("focus", "#F2B134" if ring == "#FFFFFF" else ring)] for part in ("bordercolor", "lightcolor", "darkcolor")})
+	root.bind_class("TButton", "<Return>", lambda event: event.widget.invoke())
+	style.configure("Treeview", background=CARD, fieldbackground=CARD, foreground=INK, bordercolor=LINE, lightcolor=CARD, darkcolor=CARD, rowheight=lineHeight(root) + 12)
+	style.map("Treeview", background=[("selected", "#BFD3EC")], foreground=[("selected", INK)])
+	style.configure("Treeview.Heading", background="#E5E7EB", foreground=INK, bordercolor=LINE, lightcolor="#E5E7EB", darkcolor="#E5E7EB", relief="flat", padding=(6, 6), font=(family, 10, "bold"))
+	style.map("Treeview.Heading", background=[("active", "#D1D5DB")])
+	style.configure("Choice.Toolbutton", background="#E5E7EB", foreground=INK, bordercolor="#8B93A0", lightcolor="#E5E7EB", darkcolor="#E5E7EB", focuscolor=INK, anchor="center", padding=(12, 5))
+	style.map("Choice.Toolbutton", background=[("selected", NAVY), ("active", "#D1D5DB")], foreground=[("selected", "#FFFFFF")], lightcolor=[("selected", NAVY)], darkcolor=[("selected", NAVY)], bordercolor=[("selected", NAVY)], focuscolor=[("selected", "#FFFFFF")], relief=[])
+	for name in ("TEntry", "TCombobox"):
+		style.configure(name, padding=5, bordercolor="#8B93A0", lightcolor=CARD, darkcolor=CARD)
+		style.map(name, bordercolor=[("focus", LINK)], lightcolor=[("focus", LINK)])
 	style.map("TCombobox", fieldbackground=[("readonly", CARD)], selectbackground=[("readonly", CARD)], selectforeground=[("readonly", INK)])
-	style.configure("TScrollbar", background="#D1D5DB", troughcolor=PAGE, bordercolor=PAGE, arrowcolor=GRAY, relief="flat")
+	style.configure("TScrollbar", background="#D1D5DB", troughcolor=PAGE, bordercolor=PAGE, lightcolor="#D1D5DB", darkcolor="#D1D5DB", arrowcolor=GRAY, relief="flat", gripcount=0)
 	style.configure("TProgressbar", background=NAVY, troughcolor="#E5E7EB", bordercolor=PAGE)
 	return family
 
@@ -77,10 +107,7 @@ class YesNo(tk.Frame):
 	def __init__(self, parent, variable):
 		super().__init__(parent, background=CARD)
 		for value in ("yes", "no"):
-			tk.Radiobutton(
-				self, text=value.capitalize(), value=value, variable=variable, indicatoron=False, width=6, pady=4, borderwidth=1, relief="solid", offrelief="solid",
-				background="#E5E7EB", foreground=INK, selectcolor="#BFD3EC", activebackground="#D1D5DB", highlightthickness=1, highlightbackground=CARD,
-			).pack(side="left", padx=(0, 4))
+			ttk.Radiobutton(self, text=value.capitalize(), value=value, variable=variable, style="Choice.Toolbutton", width=6).pack(side="left", padx=(0, 4))
 
 
 class Tip:
@@ -171,11 +198,12 @@ class Card:
 				self.label()
 				if status == gates.RED:
 					self.toggle()
-		# packed last, so a narrow window cuts this off and not the buttons
-		ttk.Label(self.top, text="   " + ("red if it fails" if severity == gates.RED else "warning if it fails"), style="Dim.TLabel").pack(side="left")
+		# a gate that failed says so by itself, and its buttons need the room
+		if status not in (gates.RED, gates.WARNING):
+			ttk.Label(self.top, text="   " + ("red if it fails" if severity == gates.RED else "warning if it fails"), style="Dim.TLabel").pack(side="left")
 
 	def label(self):
-		self.button.configure(text="Close" if self.open else "How to fix it" if self.result["status"] in (gates.RED, gates.WARNING) else "Details")
+		self.button.configure(text="Hide" if self.open else "How to fix it" if self.result["status"] in (gates.RED, gates.WARNING) else "Details")
 
 	def line(self, text, style="Card.TLabel", indent=0, above=0):
 		follow(ttk.Label(self.details, text=text, style=style)).pack(fill="x", padx=(indent, 0), pady=(above, 0))
@@ -208,9 +236,10 @@ class Card:
 			for number, text in enumerate(finding["fix"], 1):
 				self.line("%d.  %s" % (number, text), "Card.TLabel", 12, 2)
 			for label, address in finding["links"]:
-				link = tk.Label(self.details, text=label, background=CARD, foreground=LINK, cursor="hand2", anchor="w", font=face(10, "underline"))
+				link = tk.Label(self.details, text=label, background=CARD, foreground=LINK, cursor="hand2", anchor="w", font=face(10, "underline"), takefocus=True, highlightthickness=1, highlightbackground=CARD, highlightcolor=LINK)
 				link.pack(anchor="w", padx=(12, 0), pady=(2, 0))
-				link.bind("<Button-1>", lambda event, address=address: openLink(address))
+				for name in ("<Button-1>", "<Return>"):
+					link.bind(name, lambda event, address=address: openLink(address))
 				Tip(link, "Opens in your browser: " + address)
 		if len(self.result["findings"]) > MAX_SHOWN:
 			self.line("%d more aren't shown here. Copy steps and Save fix list have them all." % (len(self.result["findings"]) - MAX_SHOWN), above=8)

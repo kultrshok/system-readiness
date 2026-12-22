@@ -91,12 +91,12 @@ Every system you check goes on a list by itself. **Dashboard** shows that list i
 
 - **Blocks** are groups you name, such as Web servers or Branch office. Mark systems in the list and press **Put in a block**, or give the names a pattern under `[blocks]` in `settings.ini`.
 - **One list for a team:** set `systems_folder` in `settings.ini` to a share. Otherwise it's the `systems` folder beside the tool. `keep_systems = no` turns it off, `--no-save` skips one run.
-- **Checked before this version, or by Group Policy?** `--add-reports FOLDER`, or **Add reports**, puts saved checks on the list: the `history` folder, or the share with the reports.
+- **Checked before this version, or by Group Policy?** `--add-reports FOLDER`, or **Import reports**, puts saved checks on the list: the `history` folder, or the share with the reports.
 - A system that can't be reached any more shows up as "Couldn't be checked", not as passed. Simulations stay off the list.
 - Two systems with the same name but different addresses are two systems. One that you reach by name one day and by IP address the next can show up twice. Remove the one you don't need, or use `--forget NAME`.
 - **It's confidential.** The list and its reports say what's wrong with every system. Nothing is sent anywhere, so who can read them is up to where you put them.
 
-**Save reports** or `--export FOLDER` writes four files. Add `--force` to replace the ones from last time, for example in a daily task.
+**Export reports** or `--export FOLDER` writes four files. Add `--force` to replace the ones from last time, for example in a daily task.
 
 | File | For |
 |---|---|

@@ -92,7 +92,7 @@ runtime\python.exe tools\readiness.py --add-reports \\server\ReadinessReports --
 
 `dashboard.html` shows them all in charts, `systems.csv`, `findings.csv` and `systems.md` are for other tools. The same list is under **Dashboard** in the window. It says what's wrong with every computer, so keep `C:\Reports` and the list to the people who need them.
 
-Want to look at one computer? In the window: **Past checks**, **Open folder**.
+Want to look at one computer? In the window: **Past checks**, then **Folder**.
 
 ## If nothing arrives
 

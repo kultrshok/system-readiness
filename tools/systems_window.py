@@ -15,12 +15,13 @@ import gates
 import systems
 from dashboard import COLORS, STACK
 from systems import WORDS
-from widgets import CARD, GRAY, INK, LINE, NAVY, TIP_DELAY, Card, Scroller, Tip, face, follow
+from widgets import CARD, GRAY, INK, LINE, NAVY, TIP_DELAY, Card, Scroller, Tip, face, follow, lineHeight, scale
 
 TITLE = "Dashboard"
 ALL = "All"
-BAR, ROW = 18, 30
 MAX_CARDS_LISTED = 5000
+# the chart colors, darker where they have to be read as text
+INKS = {systems.PASSED: "#15803D", systems.WARNINGS: "#92400E", systems.BLOCKED: "#B91C1C", systems.UNREACHED: "#4B5563"}
 
 
 class Chart(tk.Canvas):
@@ -30,10 +31,27 @@ class Chart(tk.Canvas):
 		super().__init__(parent, background=CARD, highlightthickness=0, height=high)
 		self.draw, self.areas, self.wide, self.over, self.box, self.timer = draw, [], 0, None, None, None
 		self.bind("<Configure>", self.resize)
-		self.bind("<Motion>", lambda event: self.hover(event.x, event.y))
+		# Enter as well: the mouse can already be on a bar when the chart appears
+		for name in ("<Enter>", "<Motion>"):
+			self.bind(name, lambda event: self.hover(event.x, event.y))
 		self.bind("<Leave>", lambda event: self.check())
 		self.bind("<Button-1>", self.click)
 		self.bind("<Destroy>", lambda event: self.hide())
+		# the same with the keyboard: Tab to the chart, up and down along the bars, Enter opens one
+		self.marked = 0
+		self.bind("<FocusIn>", lambda event: self.mark(0))
+		self.bind("<FocusOut>", lambda event: self.delete("mark"))
+		self.bind("<Up>", lambda event: self.mark(-1))
+		self.bind("<Down>", lambda event: self.mark(1))
+		self.bind("<Return>", lambda event: self.areas and self.areas[self.marked][5]())
+
+	def mark(self, step):
+		self.delete("mark")
+		if not self.areas:
+			return
+		self.marked = max(0, min(len(self.areas) - 1, self.marked + step))
+		left, top, right, bottom = self.areas[self.marked][:4]
+		self.create_rectangle(left + 1, top + 1, right - 2, bottom - 2, outline=INK, width=2, tags="mark")
 
 	def resize(self, event):
 		if event.width != self.wide and event.width > 1:
@@ -42,6 +60,7 @@ class Chart(tk.Canvas):
 			self.delete("all")
 			self.areas = []
 			self.draw(self, event.width)
+			self.configure(takefocus=any(area[5] for area in self.areas))
 
 	def target(self, left, top, right, bottom, tip, click=None):
 		"""An area around a mark, larger than the mark itself."""
@@ -104,21 +123,18 @@ class Systems:
 	def __init__(self, root, ini, onClose):
 		self.root, self.ini, self.onClose = root, ini, onClose
 		self.rows, self.chosen, self.filters = [], [], {}
+		self.order, self.backwards = "state", False
 		self.group, self.jobs, self.busy, self.timer = None, queue.Queue(), False, None
 		self.frame = ttk.Frame(root)
-		head = tk.Frame(self.frame, background=NAVY)
-		head.pack(fill="x")
-		tk.Label(head, text=TITLE, background=NAVY, foreground="#FFFFFF", font=face(15, "bold")).pack(side="left", padx=20, pady=14)
-		ttk.Button(head, text="Close", command=self.leave).pack(side="right", padx=20)
-		bar = ttk.Frame(self.frame, padding=(20, 10, 20, 6))
+		bar = ttk.Frame(self.frame, padding=(20, 14, 20, 6))
 		bar.pack(fill="x")
 		self.chartsButton = ttk.Button(bar, text="Charts", command=self.showCharts)
 		self.chartsButton.pack(side="left")
 		self.listButton = ttk.Button(bar, text="List", command=lambda: self.showList({}))
 		self.listButton.pack(side="left", padx=8)
-		self.exportButton = ttk.Button(bar, text="Save reports", command=self.export)
+		self.exportButton = ttk.Button(bar, text="Export reports", command=self.export)
 		self.exportButton.pack(side="right")
-		add = ttk.Button(bar, text="Add reports", command=self.add)
+		add = ttk.Button(bar, text="Import reports", command=self.add)
 		add.pack(side="right", padx=8)
 		Tip(self.chartsButton, "The big picture. Click a bar or a number to see the systems behind it.")
 		Tip(self.listButton, "Every system, worst first.")
@@ -190,6 +206,8 @@ class Systems:
 	# ------------------------------------------------------------ charts
 	def showCharts(self):
 		self.listFrame.pack_forget()
+		self.chartsButton.configure(style="Main.TButton")
+		self.listButton.configure(style="TButton")
 		self.scroll = self.charts
 		self.charts.pack(fill="both", expand=True, padx=(20, 6), pady=(8, 10))
 		for child in self.charts.inside.winfo_children():
@@ -206,8 +224,7 @@ class Systems:
 		pick = tk.Frame(box, background=CARD)
 		pick.pack(fill="x", padx=14, pady=(0, 6))
 		for group in systems.GROUPS:
-			tk.Radiobutton(pick, text=group, value=group, variable=self.groupVariable(), command=self.regroup, indicatoron=False, padx=12, pady=3, borderwidth=1, relief="solid", offrelief="solid",
-				background="#E5E7EB", foreground=INK, selectcolor="#BFD3EC", activebackground="#D1D5DB", highlightthickness=1, highlightbackground=CARD).pack(side="left", padx=(0, 4))
+			ttk.Radiobutton(pick, text=group, value=group, variable=self.groupVariable(), command=self.regroup, style="Choice.Toolbutton").pack(side="left", padx=(0, 4))
 		self.legend(box, [(COLORS[state], WORDS[state]) for state in STACK])
 		parts = dashboard.split(self.rows, self.group)
 		self.bars(box, [(name, [(COLORS[state], counts[state]) for state in STACK], dashboard.words(counts), lambda names=names, name=name: self.showList({"group": (self.group, names, name)})) for name, names, counts in parts])
@@ -252,6 +269,9 @@ class Systems:
 				for widget in [box] + labels:
 					widget.configure(cursor="hand2")
 					widget.bind("<Button-1>", lambda event, state=state: self.showList({"state": state}))
+				# the same with Tab and Enter
+				box.configure(takefocus=True, highlightcolor=INK)
+				box.bind("<Return>", lambda event, state=state: self.showList({"state": state}))
 				Tip(labels[1], "Click to see them.")
 			else:
 				Tip(labels[1], "Systems that passed every red gate, with or without warnings.")
@@ -273,23 +293,27 @@ class Systems:
 	def bars(self, parent, items):
 		"""items: [(name, [(color, count)], hover text, click)]"""
 		most = max(sum(number for _, number in parts) for _, parts, _, _ in items)
+		# rows grow with the text, or names run into each other on a screen that's set to 150 percent
+		line = lineHeight(self.root)
+		tall = line + 13
+		thick = min(24, line + 1)
 
 		def draw(chart, width):
-			left = max(150, int(width * 0.3))
-			room = width - left - 60
+			left = int(width * 0.3)
+			room = width - left - 4 * line
 			for index, (name, parts, tip, click) in enumerate(items):
-				top = index * ROW + (ROW - BAR) // 2
-				chart.create_text(left - 12, index * ROW + ROW // 2, text=self.cut(name, left - 16), anchor="e", fill=INK, font=face(10))
+				top = index * tall + (tall - thick) // 2
+				chart.create_text(left - 12, index * tall + tall // 2, text=self.cut(name, left - 16), anchor="e", fill=INK, font=face(10))
 				x, total = left, sum(number for _, number in parts)
 				for color, number in parts:
 					if number:
 						long = max(3, room * number / most)
-						chart.create_rectangle(x, top, x + long, top + BAR, fill=color, outline="")
+						chart.create_rectangle(x, top, x + long, top + thick, fill=color, outline="")
 						# a gap keeps neighbors apart without a border
 						x += long + 2
-				chart.create_text(x + 6, index * ROW + ROW // 2, text=str(total), anchor="w", fill=INK, font=face(10))
-				chart.target(0, index * ROW, width, (index + 1) * ROW, "%s\n%s" % (name, tip), click)
-		Chart(parent, draw, len(items) * ROW).pack(fill="x", padx=14, pady=(0, 12))
+				chart.create_text(x + 6, index * tall + tall // 2, text=str(total), anchor="w", fill=INK, font=face(10))
+				chart.target(0, index * tall, width, (index + 1) * tall, "%s\n%s" % (name, tip), click)
+		Chart(parent, draw, len(items) * tall).pack(fill="x", padx=14, pady=(0, 12))
 
 	def cut(self, text, width):
 		font = tk.font.Font(self.root, face(10))
@@ -301,27 +325,28 @@ class Systems:
 
 	def columns(self, parent, points):
 		most = max([sum(counts.values()) for _, counts in points] + [1])
-		high = 170
+		high, line = 170, lineHeight(self.root, 9)
+		above = line // 2 + 4
 
 		def draw(chart, width):
-			left = 44
+			left = 3 * line
 			slot = (width - left) / max(1, len(points))
 			wide = min(24, slot * 0.6)
 			for value in sorted({0, (most + 1) // 2, most}):
-				y = 12 + high - high * value / most
+				y = above + high - high * value / most
 				chart.create_line(left, y, width, y, fill="#C2C2C2" if value == 0 else "#E7E7E7")
 				chart.create_text(left - 8, y, text=str(value), anchor="e", fill=GRAY, font=face(9))
 			for index, (day, counts) in enumerate(points):
-				middle, y = left + slot * (index + 0.5), 12 + high
+				middle, y = left + slot * (index + 0.5), above + high
 				for state in STACK:
 					if counts[state]:
 						tall = max(3, high * counts[state] / most)
 						chart.create_rectangle(middle - wide / 2, y - tall + 1, middle + wide / 2, y - 1, fill=COLORS[state], outline="")
 						y -= tall
 				if index % 2:
-					chart.create_text(middle, high + 26, text=day.strftime("%b %d"), fill=GRAY, font=face(9))
-				chart.target(left + slot * index, 0, left + slot * (index + 1), high + 14, "%s\n%s" % (day.strftime("%b %d"), dashboard.words(counts)))
-		Chart(parent, draw, high + 40).pack(fill="x", padx=14, pady=(0, 12))
+					chart.create_text(middle, above + high + line, text=day.strftime("%b %d"), fill=GRAY, font=face(9))
+				chart.target(left + slot * index, 0, left + slot * (index + 1), above + high, "%s\n%s" % (day.strftime("%b %d"), dashboard.words(counts)))
+		Chart(parent, draw, above + high + 2 * line).pack(fill="x", padx=14, pady=(0, 12))
 
 	# ------------------------------------------------------------ the list
 	def buildList(self):
@@ -339,6 +364,7 @@ class Systems:
 		self.state.bind("<<ComboboxSelected>>", lambda event: self.pickState())
 		self.about = ttk.Label(top, style="Page.TLabel")
 		self.about.pack(side="left", padx=12)
+		self.allButton = ttk.Button(top, text="Show all", command=lambda: self.showList({}))
 		self.removeButton = ttk.Button(top, text="Remove", command=self.remove, state="disabled")
 		self.removeButton.pack(side="right")
 		self.blockButton = ttk.Button(top, text="Put in a block", command=self.putInBlock, state="disabled")
@@ -349,8 +375,10 @@ class Systems:
 		body.pack(fill="both", expand=True)
 		self.table = ttk.Treeview(body, columns=("state", "system", "block", "checked"), show="headings", selectmode="extended")
 		for key, label, width in (("state", "Result", 150), ("system", "System", 140), ("block", "Block", 100), ("checked", "Checked", 96)):
-			self.table.heading(key, text=label)
-			self.table.column(key, width=width)
+			self.table.heading(key, text=label, anchor="w", command=lambda key=key: self.sort(key))
+			self.table.column(key, width=int(width * scale(self.root)))
+		for state, color in INKS.items():
+			self.table.tag_configure(state, foreground=color)
 		scroll = ttk.Scrollbar(body, orient="vertical", command=self.table.yview)
 		self.table.configure(yscrollcommand=scroll.set)
 		self.table.pack(side="left", fill="y")
@@ -364,6 +392,8 @@ class Systems:
 	def showList(self, filters):
 		self.filters = filters
 		self.charts.pack_forget()
+		self.chartsButton.configure(style="TButton")
+		self.listButton.configure(style="Main.TButton")
 		self.scroll = self.detail
 		self.listFrame.pack(fill="both", expand=True)
 		self.state.set(WORDS.get(filters.get("state"), ALL))
@@ -391,16 +421,33 @@ class Systems:
 			rows = [row for row in rows if text in " ".join((row["system"], row["address"], row["block"], row["result"]["os"] if row["result"] else "")).lower()]
 		return rows
 
+	def sort(self, key):
+		"""A click on a heading sorts by it, a second click turns the order around."""
+		self.order, self.backwards = key, self.order == key and not self.backwards
+		self.fill()
+
+	def sorted(self, rows):
+		key = {
+			"state": lambda row: systems.ORDER.index(row["state"]), "system": lambda row: row["system"].lower(), "block": lambda row: (not row["block"], row["block"].lower()),
+			"checked": lambda row: systems.moment(row["result"]["time"]).timestamp() if row["result"] else 0,
+		}[self.order]
+		return sorted(rows, key=key, reverse=self.backwards)
+
 	def fill(self):
 		self.table.delete(*self.table.get_children())
 		self.shownRows = {}
-		rows = self.shown()
+		rows = self.sorted(self.shown())
+		for name, text in (("state", "Result"), ("system", "System"), ("block", "Block"), ("checked", "Checked")):
+			self.table.heading(name, text=text + (("  \u25BC" if self.backwards else "  \u25B2") if name == self.order else ""))
 		for row in rows[:MAX_CARDS_LISTED]:
 			name = row["system"] + (" (%s)" % row["address"] if row["address"] and systems.short(row["address"]) != systems.short(row["system"]) else "")
-			self.shownRows[self.table.insert("", "end", values=(WORDS[row["state"]], name, row["block"], row["result"]["time"][:10] if row["result"] else "Never"))] = row
+			self.shownRows[self.table.insert("", "end", values=(WORDS[row["state"]], name, row["block"], row["result"]["time"][:10] if row["result"] else "Never"), tags=(row["state"],))] = row
 		words = [self.filters["group"][2]] if "group" in self.filters else []
 		words += [self.filters["gate"] + " fails"] if "gate" in self.filters else []
 		self.about.configure(text="%d of %d%s" % (len(rows), len(self.rows), ": " + ", ".join(words) if words else ""))
+		self.allButton.pack_forget()
+		if len(rows) < len(self.rows):
+			self.allButton.pack(side="left")
 		if self.shownRows:
 			self.table.selection_set(next(iter(self.shownRows)))
 		else:

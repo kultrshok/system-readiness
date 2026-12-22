@@ -161,7 +161,7 @@ def story():
 
 	s += [PageBreak(), Paragraph("Come back to it later", H1),
 		para("Every run is saved by itself, blocked or passed, in the <b>history</b> folder next to the tool. One file per run, holding one long base64 string with the gate checks and the certificate inside. Can't write there? It goes in your user folder instead."),
-		picture("past-checks.png", "Past checks. Open one, save its certificate again, or paste a string someone sent you.", WIDTH * 0.85)]
+		picture("past-checks.png", "Past checks. Open one, save its certificate again, or open one that someone sent you as text.", WIDTH * 0.85)]
 	s += bullets("Moving to another computer? Copy the files in the history folder along.",
 		"On a server: <font face='Courier'>./system-readiness.sh --open history/FILE.txt</font>",
 		"<b>Base64 isn't encryption.</b> Anyone with the string can read it, and it lists what's wrong with that system. Treat it like the report it is.")
@@ -228,13 +228,13 @@ def story():
 		para("Mark systems with Ctrl or Shift, press <b>Put in a block</b> and give it a name. Lots of systems? Let their names do the work, in settings.ini:"),
 		code("[blocks]\nWeb servers = web*, www*\nBranch office = 10.20.0.0/16, br-*"),
 		Paragraph("Reports for other tools", H2),
-		para("Press <b>Save reports</b>, or let a daily task run <font face='Courier'>--export FOLDER --force</font>."),
+		para("Press <b>Export reports</b>, or let a daily task run <font face='Courier'>--export FOLDER --force</font>."),
 		table((0.24, 0.76), ("File", "What it's for"),
 			("dashboard.html", "The charts and the list on one page. Send it to a manager, it opens in any browser."),
 			("systems.csv", "One line per system, for spreadsheets and other tools."),
 			("findings.csv", "One line per problem, ready for a ticket system."),
 			("systems.md", "Everything as Markdown, for a wiki.")),
-		para("Have older checks, or reports from Group Policy? <b>Add reports</b> puts a whole folder on the list. A team can share one list: set <b>systems_folder</b> in settings.ini to a share."),
+		para("Have older checks, or reports from Group Policy? <b>Import reports</b> puts a whole folder on the list. A team can share one list: set <b>systems_folder</b> in settings.ini to a share."),
 		para("<b><font color='#B91C1C'>This is confidential.</font></b> The list and every report from it say what's wrong with each of your systems. To an attacker that's a shopping list. Keep the folder and the files to people who need them. The tool sends them nowhere.")]
 
 	s += [PageBreak(), Paragraph("Run it everywhere", H1),

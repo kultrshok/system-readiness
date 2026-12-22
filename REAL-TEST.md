@@ -75,10 +75,10 @@ PowerShell remoting was never tried against a second Windows computer. SSH was t
 
 - [ ] Check two or three systems. All of them are on the dashboard, with the right result.
 - [ ] Switch one off and check it again: it says "Couldn't be checked", not passed.
-- [ ] Add reports with your old `history` folder: the numbers fit what you know.
+- [ ] Import reports with your old `history` folder: the numbers fit what you know.
 - [ ] Set `systems_folder` to a share and check from two computers. Both see the same list, and people who shouldn't see it can't open the folder.
 - [ ] Put a few systems in a block, then click that block.
-- [ ] Save reports. `dashboard.html` opens in your browser, and your other tools read the CSV and Markdown files.
+- [ ] Export reports. `dashboard.html` opens in your browser, and your other tools read the CSV and Markdown files.
 - [ ] With hundreds of systems on a share: note how long the dashboard takes to open.
 
 ## 9. Network devices
