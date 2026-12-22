@@ -1,4 +1,4 @@
-# System Readiness 0.1.1
+# System Readiness 0.2.0
 
 Checks one Windows or Linux system against a set of gates before it goes to work, tells you why anything failed and how to fix it, and writes a certificate when it passes.
 

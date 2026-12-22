@@ -63,6 +63,6 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 
 ## Changelog
 
-- **Next:** Zscaler gate. Tells workstations and servers apart, and checks Cloudflare on servers only.
+- **0.2.0:** Zscaler gate. Tells workstations and servers apart, and checks Cloudflare on servers only.
 - **0.1.1:** wording for a public release. No change in how it works.
 - **0.1.0:** first version.
