@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+# build_guide: makes "User Guide.pdf" from the text below and docs/images. Needs reportlab on the build computer only.
+"""python tools/build_guide.py"""
+
+import sys
+from pathlib import Path
+
+from reportlab.lib.colors import HexColor, white
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import BaseDocTemplate, Frame, Image, KeepTogether, NextPageTemplate, PageBreak, PageTemplate, Paragraph, Preformatted, Spacer, Table, TableStyle
+
+ROOT = Path(__file__).resolve().parent.parent
+IMAGES = ROOT / "docs" / "images"
+OUT = ROOT / "User Guide.pdf"
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+NAVY, INK, GREY, LINE, SOFT, RED, AMBER, GREEN = map(HexColor, ("#1E3A5F", "#1F2937", "#6B7280", "#D1D5DB", "#F3F4F6", "#B91C1C", "#B45309", "#15803D"))
+WIDTH = letter[0] - 108
+
+BODY = ParagraphStyle("body", fontName="Helvetica", fontSize=10.5, leading=15, textColor=INK, spaceAfter=7)
+H1 = ParagraphStyle("h1", parent=BODY, fontName="Helvetica-Bold", fontSize=19, leading=23, textColor=NAVY, spaceAfter=9)
+H2 = ParagraphStyle("h2", parent=BODY, fontName="Helvetica-Bold", fontSize=12.5, leading=16, textColor=NAVY, spaceBefore=8, spaceAfter=4, keepWithNext=1)
+STEP = ParagraphStyle("step", parent=BODY, leftIndent=20, bulletIndent=2, spaceAfter=4)
+CAPTION = ParagraphStyle("caption", parent=BODY, fontSize=9, leading=12, textColor=GREY, spaceBefore=3, spaceAfter=10)
+CODE = ParagraphStyle("code", fontName="Courier", fontSize=9, leading=12.5, textColor=INK, backColor=SOFT, borderPadding=6, leftIndent=6, rightIndent=6, spaceBefore=7, spaceAfter=13)
+CELL = ParagraphStyle("cell", parent=BODY, fontSize=9.3, leading=12.5, spaceAfter=0)
+HEAD = ParagraphStyle("head", parent=CELL, fontName="Helvetica-Bold", textColor=white)
+
+
+def para(text):
+	return Paragraph(text, BODY)
+
+
+def steps(*lines):
+	return [Paragraph(line, STEP, bulletText="%d." % number) for number, line in enumerate(lines, 1)]
+
+
+def bullets(*lines):
+	return [Paragraph(line, STEP, bulletText="\u2022") for line in lines]
+
+
+def code(text):
+	return Preformatted(text, CODE)
+
+
+def picture(name, caption, width=WIDTH):
+	path = str(IMAGES / name)
+	wide, high = ImageReader(path).getSize()
+	frame = Table([[Image(path, width, width * high / wide)]], colWidths=[width], style=TableStyle([
+		("BOX", (0, 0), (-1, -1), 0.75, LINE), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+	return KeepTogether([frame, Paragraph(caption, CAPTION)])
+
+
+def table(widths, *rows):
+	cells = [[Paragraph(text, HEAD if number == 0 else CELL) for text in row] for number, row in enumerate(rows)]
+	return Table(cells, colWidths=[WIDTH * share for share in widths], repeatRows=1, spaceAfter=10, style=TableStyle([
+		("BACKGROUND", (0, 0), (-1, 0), NAVY), ("LINEBELOW", (0, 1), (-1, -1), 0.5, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+		("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+
+
+def cover(page, doc):
+	page.saveState()
+	page.setFillColor(NAVY)
+	page.rect(0, 0, *letter, stroke=0, fill=1)
+	page.setFillColor(white)
+	page.setFont("Helvetica-Bold", 38)
+	page.drawString(54, 560, "Is this system ready?")
+	page.setFont("Helvetica", 17)
+	page.drawString(54, 526, "Prove it before you plug it in.")
+	page.setFont("Helvetica", 12)
+	page.drawString(54, 80, "System Readiness %s   |   User guide for Windows and Linux" % VERSION)
+	for number, (color, text) in enumerate(((GREEN, "PASSED"), (AMBER, "WARNING"), (RED, "BLOCKED"))):
+		page.setFillColor(color)
+		page.rect(54 + number * 128, 440, 116, 38, stroke=0, fill=1)
+		page.setFillColor(white)
+		page.setFont("Helvetica-Bold", 13)
+		page.drawCentredString(112 + number * 128, 454, text)
+	page.restoreState()
+
+
+def footer(page, doc):
+	page.saveState()
+	page.setFont("Helvetica", 8.5)
+	page.setFillColor(GREY)
+	page.drawString(54, 32, "System Readiness %s" % VERSION)
+	page.drawRightString(letter[0] - 54, 32, str(doc.page))
+	page.restoreState()
+
+
+def story():
+	s = [NextPageTemplate("page"), PageBreak()]
+	s += [Paragraph("What is this?", H1),
+		para("Attackers don't break in through your best system. They walk in through the one somebody forgot. This tool checks one system, one gate at a time, before it goes to work."),
+		para("Every gate ends in one of three ways:"),
+		table((0.2, 0.8), ("Result", "What it means"),
+			("<b><font color='#15803D'>Pass</font></b>", "Checked, and it's good."),
+			("<b><font color='#B45309'>Warning</font></b>", "You still get your certificate, but the warning is printed on it."),
+			("<b><font color='#B91C1C'>Red</font></b>", "Blocked. No certificate until it's fixed. The tool tells you why and walks you through the fix.")),
+		para("<b>If it can't check something, that counts as failed.</b> \"I couldn't look\" is not the same as \"it's fine\"."),
+		para("The tool only looks. It doesn't install, change or fix anything on the system. The fixing is yours."),
+		Paragraph("What you need", H2)]
+	s += bullets("Windows 10, 11 or Server 2016 and later, 64-bit. Or a 64-bit Linux: Red Hat and its relatives, Debian, Ubuntu, Amazon Linux, Fedora or SUSE.",
+		"Nothing to install and no admin rights. A few of the <i>fixes</i> need admin. Those steps say so.",
+		"Internet access helps, so the CVE list is fresh. No internet? See \"No internet on that system\" near the end.")
+
+	s += [PageBreak(), Paragraph("Run it on Windows", H1)]
+	s += steps("Unzip the whole folder somewhere you can write to, such as your Documents folder. Don't run it from inside the zip.",
+		"Double-click <b>System Readiness.cmd</b>.",
+		"Answer the questions at the top. Is this system internet facing? Not sure? Ask the network team. Don't guess.",
+		"Press <b>Run checks</b>. The first run can take a few minutes, because Windows Update takes its time.",
+		"Red or warning? Press <b>How to fix it</b> on that gate and follow the steps. Then run the checks again.",
+		"All clear? Press <b>Save certificate</b>.")
+	s += [Spacer(1, 6), picture("start.png", "Rest the mouse on anything for a hint. Here it explains what \"internet facing\" means.", WIDTH * 0.88),
+		para("Want to practice first? <b>Try a Simulation.cmd</b> opens the tool on a made-up server that fails most gates. Your own computer isn't checked. The yellow bar tells you it's a simulation.")]
+
+	s += [PageBreak(), Paragraph("Something's red. Now what?", H1),
+		para("Good. You found it before somebody else did. Every red gate and every warning tells you three things: why it matters, what was found, and how to fix it."),
+		picture("fix-steps.png", "How to fix it on the Known CVEs gate. Steps in order, links at the end.", WIDTH * 0.85)]
+	s += bullets("<b>Copy steps</b> puts the steps on the clipboard, ready for a ticket.",
+		"<b>Save fix list</b> writes everything that's open to one PDF. Hand it to whoever does the work.",
+		"Steps marked (admin) need admin rights. Don't have them? That's what the fix list is for.",
+		"Start with anything marked <b>exploited</b>. Attackers are using it right now.")
+
+	s += [PageBreak(), Paragraph("Run it on Linux", H1), para("Unpack it and start it. Use the arm64 file on ARM systems, such as AWS Graviton."),
+		code("tar xzf SystemReadiness-%s-linux-x64.tar.gz\ncd SystemReadiness-%s-linux-x64\n./system-readiness.sh" % (VERSION, VERSION)),
+		para("With a desktop, you get the same window as on Windows. On a server without a screen, it walks you through in the terminal: it asks the questions, runs the checks, then takes you through the fixes one at a time. The commands match the distribution it's running on."),
+		picture("terminal.png", "A made-up Amazon Linux server. Press Enter for the next problem, or q to stop.", WIDTH * 0.72)]
+	s += bullets("Want the walk-through even with a desktop? <font face='Courier'>./system-readiness.sh --guide</font>",
+		"You don't need root. Two things can only be seen by root, though: the health of the CrowdStrike sensor and, on some systems, the package list. If the tool needs it, it tells you.",
+		"Text in the window looks blocky? The tool is using its own Python. Install your distribution's python3-tk (or python3-tkinter) package and it looks better. Or use --guide.")
+	s += [Paragraph("Which commands it uses to look", H2),
+		table((0.42, 0.58), ("Distribution", "How it finds open updates"),
+			("Red Hat, Rocky, Alma, Oracle, CentOS, Fedora", "dnf updateinfo (yum on version 7)"),
+			("Debian, Ubuntu", "apt, a dry run that changes nothing"),
+			("Amazon Linux 2023", "dnf updateinfo with <i>--releasever=latest</i>. Without that, Amazon Linux says \"nothing to do\" while fixes are waiting."),
+			("Amazon Linux 2", "yum updateinfo"),
+			("SUSE, openSUSE", "zypper list-patches"))]
+
+	s += [PageBreak(), Paragraph("What it checks", H1),
+		table((0.19, 0.12, 0.69), ("Gate", "If it fails", "What it looks at"),
+			("<b>CrowdStrike agent</b>", "Red", "Is the Falcon sensor installed and running? On Linux with root, also whether it has an agent ID and isn't in reduced functionality mode."),
+			("<b>System updates</b>", "Red", "Security updates waiting, a restart that's still needed, and whether the operating system is still supported. Other updates are a warning."),
+			("<b>Known CVEs</b>", "Red", "Windows: every installed program is compared with the national CVE list (NVD) and the CISA list of CVEs that attackers are using. Linux: the distribution's own security advisories."),
+			("<b>Cloudflare</b>", "Red", "Is the system internet facing? If so, is Cloudflare set up? Then it checks: the public name has to point to Cloudflare, or the Cloudflare tunnel on this system has to be connected. Said to be done but can't be confirmed is a warning."),
+			("<b>Tanium agent</b>", "Red", "Is the client installed? Installed but stopped is a warning."),
+			("<b>Cribl agent</b>", "Warning", "Is it installed and running?")),
+		para("Everything in the \"If it fails\" column can be changed. See Edit gates."),
+		Paragraph("What it can't see", H2)]
+	s += bullets("Programs that don't show up in the installed programs list, such as a portable copy in a folder.",
+		"Programs it can't match to the CVE list. It doesn't skip them quietly. It names them in a warning so you can check them by hand.",
+		"On Linux: containers, snap, flatpak and anything unpacked by hand under /opt.",
+		"A CVE nobody has published yet. A pass means ready today, not safe forever. Run it again next month.")
+
+	s += [PageBreak(), Paragraph("Your certificate", H1), para("No red gates? You've earned it. The certificate shows the system name, the operating system, the date, who ran the checks, every gate that passed, and any warnings. Warnings stay on it on purpose. Nobody should be surprised later."),
+		picture("certificate.png", "A certificate for a made-up system.", WIDTH * 0.85)]
+
+	s += [PageBreak(), Paragraph("Come back to it later", H1),
+		para("Every run is saved by itself, blocked or passed, in the <b>history</b> folder next to the tool. One file per run, holding one long base64 string with the gate checks and the certificate inside. Can't write there? It goes in your user folder instead."),
+		picture("past-checks.png", "Past checks. Open one, save its certificate again, or paste a string someone sent you.", WIDTH * 0.85)]
+	s += bullets("Moving to another computer? Copy the files in the history folder along.",
+		"On a server: <font face='Courier'>./system-readiness.sh --open history/FILE.txt</font>",
+		"<b>Base64 isn't encryption.</b> Anyone with the string can read it, and it lists what's wrong with that system. Treat it like the report it is.")
+
+	s += [PageBreak(), Paragraph("Check another system", H1),
+		para("You don't have to stand in front of it. Press <b>Another system</b> and type its host name or IP address. The tool finds out by itself how to get in."),
+		picture("another-system.png", "Host name or IP address. Leave the user name empty to go in as yourself.", WIDTH * 0.72),
+		table((0.3, 0.7), ("The other system", "What it needs"),
+			("Linux", "Its SSH server running. Sign in with your key or password. Root sees everything, a normal user almost everything."),
+			("Windows, from Windows", "PowerShell remoting turned on, and an account that's an admin there. Use the host name if you can: Windows often refuses an IP address."),
+			("Windows, from Linux", "The OpenSSH server running on it.")),
+	]
+	s += bullets("Nothing gets copied to it and nothing stays behind.",
+		"The password is asked by Windows or by ssh. This tool never sees it on Windows, and never keeps it anywhere.",
+		"New system? ssh asks whether you trust its key. Compare it with what the admin gives you. A changed key means stop and ask.",
+		"In a terminal: <font face='Courier'>--guide --remote web01 --user admin</font>. Another SSH port: web01:2222.")
+	s += [Paragraph("Or run it from a share", H2),
+		para("Put the folder on a share or a stick and start it from there. Several computers can use one copy at the same time, with the same gates and the same CVE list. If the folder is read-only, reports go in your own user folder. A Linux system that can't start programs from the share? Copy the folder over.")]
+
+	s += [PageBreak(), Paragraph("Run it everywhere", H1),
+		para("One system is good. All of them is better. Group Policy can run the checks every day on every computer, and the reports land in one folder. The steps are in <b>gpo/README.md</b>, from the shares to the policy."),
+		para("Then make one overview:"),
+		code("readiness.py --collect \\\\server\\ReadinessReports --to C:\\Reports \\\n    --max-age 7 --expected computers.txt"),
+		picture("overview.png", "The overview, worst first. The top one never reported. Start there.", WIDTH * 0.95),
+		Paragraph("Decide what gets written", H2),
+		para("<b>settings.ini</b> says where reports go, in which formats, under which names, and what to answer when nobody is there to ask. Every line is explained in the file."),
+		table((0.24, 0.76), ("Format", "What you get"),
+			("base64", "Everything in one string, certificate included. Past checks and the overview read this one."),
+			("json", "For other programs. README.md lists the fields."),
+			("csv", "One line for a spreadsheet."),
+			("certificate, fixlist", "The PDFs.")),
+		Paragraph("CrowdStrike Fusion SOAR", H2),
+		para("The Foundry app in its own download gives your Fusion workflows two actions: start the checks on a host, and read its last result. Its README has the steps. A host without a working sensor can't answer there, so keep an eye on the overview too.")]
+
+	s += [PageBreak(), Paragraph("Edit gates", H1), para("Your rules, your gates. Press <b>Edit gates</b> to change what's red and what's a warning, switch a gate off, remove it, or add a new one."),
+		picture("edit-gates.png", "Changes are saved in gates.json, next to the tool.", WIDTH * 0.8),
+		table((0.33, 0.67), ("Kind of gate you can add", "For example"),
+			("Agent or service", "The backup agent has to be running"),
+			("Program or package", "A program has to be there, at this version or later. Or it mustn't be there at all."),
+			("File or folder", "A settings file has to exist"),
+			("Local network port", "Port 23 has to be closed"),
+			("Windows registry value", "A policy has to be set"),
+			("Question to the person", "Has the owner been written down? Yes or no.")),
+		para("Write your own \"why it matters\" and \"how to fix it\" for each gate. Web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon: or SUSE: to show it only there."),
+		para("Want every system on the same rules? Copy gates.json to each one. Made a mess? <b>Back to the standard gates</b>.")]
+
+	s += [PageBreak(), Paragraph("How it works", H1)]
+	s += bullets("It carries its own copy of Python in the runtime folder. That's why there's nothing to install.",
+		"It asks the system with ordinary read-only questions: the list of services, the list of programs, the update tools that are already there.",
+		"On Windows it downloads the CVE list from nvd.nist.gov and www.cisa.gov, at most once a day. The comparing happens on your computer. <b>Your list of programs is never sent anywhere.</b>",
+		"With your ok, it opens the public host name you typed, to see whether Cloudflare answers.",
+		"A CVE list older than 7 days counts as failed. Old news is how things get missed.")
+	s += [Paragraph("No internet on that system", H2)]
+	s += steps("On a computer with internet, press <b>Update CVE list</b>. The list is the file <b>cve.db</b> in the data folder.",
+		"Carry cve.db over.", "Press <b>Load CVE list</b> on the other system and pick it.")
+	s += [Paragraph("For scripts", H2),
+		code("./system-readiness.sh --cli --answer cloudflare.facing=no \\\n    --certificate certs/ --json result.json"),
+		para("On Windows it's the same with \"System Readiness.cmd\". Exit code 0 is passed, 1 is blocked, 2 means it couldn't run. --help lists everything."),
+		Paragraph("If the tool itself trips", H2),
+		table((0.42, 0.58), ("What you see", "What to do"),
+			("Windows says it protected your PC", "The file came from the internet. Check that you got it from your own team, then right-click the zip, Properties, Unblock, and unzip it again."),
+			("The Windows Update check fails", "The Windows Update service may be off or managed. Try Settings, Windows Update, Check for updates, then run the checks again."),
+			("The CVE list can't be downloaded", "A proxy or firewall is in the way. Use the steps for a system without internet."),
+			("Something else went wrong", "Look in the error log. Windows: %APPDATA%\\SystemReadiness\\logs\\errors.log. Linux: ~/.config/SystemReadiness/logs/errors.log.")),
+		Paragraph("Pop quiz", H2)]
+	s += steps("The Tanium gate passes, but the CrowdStrike gate couldn't be checked. Do you get a certificate?",
+		"You installed all the updates, and the gate is still red. What did you forget?",
+		"Somebody asks for your history file \"just to have a look\". What's in it?")
+	s += [Paragraph("Answers: 1. No. Couldn't check counts as failed. 2. The restart. 3. A list of everything that's wrong with your system. Ask why they need it.", CAPTION)]
+	return s
+
+
+def main():
+	doc = BaseDocTemplate(str(OUT), pagesize=letter, leftMargin=54, rightMargin=54, topMargin=54, bottomMargin=54, title="System Readiness: user guide", author="", subject="How to use the tool, what it checks and how it works", invariant=1)
+	frame = Frame(54, 54, WIDTH, letter[1] - 108, 0, 0, 0, 0)
+	doc.addPageTemplates([PageTemplate("cover", [frame], onPage=cover), PageTemplate("page", [frame], onPage=footer)])
+	doc.build(story())
+	print(OUT.name)
+	return 0
+
+
+if __name__ == "__main__":
+	import crash_log
+	sys.exit(crash_log.run("SystemReadiness", main))

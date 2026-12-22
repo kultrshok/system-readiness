@@ -1,0 +1,68 @@
+{
+	"$schema": "https://json-schema.org/draft-07/schema",
+	"type": "object",
+	"properties": {
+		"status": {
+			"type": "string",
+			"description": "passed, blocked, error, started, missing or untrusted"
+		},
+		"passed": {
+			"type": "boolean",
+			"description": "True only when every gate passed"
+		},
+		"system": {
+			"type": "string",
+			"description": "System name"
+		},
+		"os": {
+			"type": "string",
+			"description": "Operating system"
+		},
+		"checked_at": {
+			"type": "string",
+			"description": "When the checks ran"
+		},
+		"age_hours": {
+			"type": "integer",
+			"description": "Hours since the checks ran, -1 when there is no result"
+		},
+		"blocked_count": {
+			"type": "integer",
+			"description": "Gates that block"
+		},
+		"warning_count": {
+			"type": "integer",
+			"description": "Gates that warn"
+		},
+		"blocked": {
+			"type": "string",
+			"description": "Names of the gates that block"
+		},
+		"warnings": {
+			"type": "string",
+			"description": "Names of the gates that warn"
+		},
+		"fix": {
+			"type": "string",
+			"description": "Why it is blocked and how to fix it"
+		},
+		"report": {
+			"type": "string",
+			"description": "Where the full report was written"
+		}
+	},
+	"required": [
+		"status",
+		"passed",
+		"system",
+		"os",
+		"checked_at",
+		"age_hours",
+		"blocked_count",
+		"warning_count",
+		"blocked",
+		"warnings",
+		"fix",
+		"report"
+	]
+}

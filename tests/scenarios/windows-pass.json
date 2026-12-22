@@ -1,0 +1,221 @@
+{
+	"platform": "windows",
+	"hostname": "web01",
+	"now": "2026-12-22T12:00:00+00:00",
+	"admin": true,
+	"address": "10.0.0.21",
+	"registry": {
+		"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion": {
+			"ProductName": "Windows Server 2022 Standard",
+			"DisplayVersion": "21H2",
+			"CurrentBuild": "20348",
+			"UBR": 5000,
+			"CurrentMajorVersionNumber": 10,
+			"CurrentMinorVersionNumber": 0,
+			"EditionID": "ServerStandard",
+			"InstallationType": "Server"
+		}
+	},
+	"programs": [
+		{
+			"name": "Google Chrome",
+			"version": "150.0.7000.10",
+			"publisher": "Google LLC"
+		},
+		{
+			"name": "7-Zip 25.01 (x64)",
+			"version": "25.01",
+			"publisher": "Igor Pavlov"
+		},
+		{
+			"name": "Notepad++ (64-bit x64)",
+			"version": "8.7",
+			"publisher": "Notepad++ Team"
+		}
+	],
+	"commands": {
+		"windowsupdate": [
+			0,
+			{
+				"updates": []
+			}
+		],
+		"sc query csagent": [
+			0,
+			"\r\nSERVICE_NAME: x\r\n        TYPE               : 2  WIN32\r\n        STATE              : 4  RUNNING\r\n        WIN32_EXIT_CODE    : 0  (0x0)\r\n"
+		],
+		"sc query CSFalconService": [
+			0,
+			"\r\nSERVICE_NAME: x\r\n        TYPE               : 10  WIN32\r\n        STATE              : 4  RUNNING\r\n        WIN32_EXIT_CODE    : 0  (0x0)\r\n"
+		],
+		"sc query Tanium Client": [
+			0,
+			"\r\nSERVICE_NAME: x\r\n        TYPE               : 10  WIN32\r\n        STATE              : 4  RUNNING\r\n        WIN32_EXIT_CODE    : 0  (0x0)\r\n"
+		],
+		"sc query cribl": [
+			0,
+			"\r\nSERVICE_NAME: x\r\n        TYPE               : 10  WIN32\r\n        STATE              : 4  RUNNING\r\n        WIN32_EXIT_CODE    : 0  (0x0)\r\n"
+		]
+	},
+	"paths": [],
+	"cveDate": "2026-12-21T12:00:00+00:00",
+	"cveRecords": [
+		{
+			"id": "CVE-2099-10001",
+			"vulnStatus": "Analyzed",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 9.8
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"nodes": [
+						{
+							"operator": "OR",
+							"negate": false,
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:a:google:chrome:*:*:*:*:*:*:*:*",
+									"versionEndExcluding": "150.0.7000.10"
+								}
+							]
+						}
+					]
+				}
+			],
+			"exploited": true
+		},
+		{
+			"id": "CVE-2099-10002",
+			"vulnStatus": "Analyzed",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 7.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"nodes": [
+						{
+							"operator": "OR",
+							"negate": false,
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:a:7-zip:7-zip:*:*:*:*:*:*:*:*",
+									"versionEndExcluding": "25.01"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2099-10003",
+			"vulnStatus": "Analyzed",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 8.1
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"nodes": [
+						{
+							"operator": "OR",
+							"negate": false,
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:microsoft:windows_server_2022:*:*:*:*:*:*:x64:*",
+									"versionEndExcluding": "10.0.20348.5000"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2099-10004",
+			"vulnStatus": "Analyzed",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 5.0
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"nodes": [
+						{
+							"operator": "OR",
+							"negate": false,
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:a:notepad-plus-plus:notepad\\+\\+:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "8.0",
+									"versionEndIncluding": "8.6.9"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2099-10005",
+			"vulnStatus": "Analyzed",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 6.0
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"nodes": [
+						{
+							"operator": "OR",
+							"negate": false,
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:a:google:chrome:*:*:*:*:*:android:*:*",
+									"versionEndExcluding": "999.0"
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

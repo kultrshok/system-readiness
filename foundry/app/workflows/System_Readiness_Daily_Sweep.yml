@@ -1,0 +1,120 @@
+name: System Readiness Daily Sweep
+description: Reads the last readiness result of every online system in the chosen host groups and writes it to LogScale
+multi_instance: true
+parameters:
+    conditions:
+        is_windows_in_groups:
+            - fields:
+                get_device_details.Device.GetDetails.Groups:
+                    required: false
+                    multiple: true
+                    operator: IN
+        is_linux_in_groups:
+            - fields:
+                get_device_details.Device.GetDetails.Groups:
+                    required: false
+                    multiple: true
+                    operator: IN
+    trigger:
+        node_id: trigger
+        fields:
+            timer_event_definition:
+                required: true
+trigger:
+    next:
+        - device_query
+    event: Schedule
+actions:
+    device_query:
+        next:
+            - each_device
+        id: 68ffa99af40c84b36462daa076f535d0
+        properties:
+            device_status: online
+loops:
+    each_device:
+        for:
+            input: device_query.Device.query.devices
+            continue_on_partial_execution: true
+        trigger:
+            next:
+                - get_device_details
+        actions:
+            get_device_details:
+                next:
+                    - is_windows_in_groups
+                    - is_linux_in_groups
+                id: 6265dc947cc2252f74a5f25261ac36a9
+                properties:
+                    device_id: "${device_query.Device.query.devices.#}"
+            read_windows:
+                next:
+                    - log_windows
+                id: rtr_scripts.readiness_windows
+                properties:
+                    device_id: "${device_query.Device.query.devices.#}"
+                    action: read
+            log_windows:
+                id: 0ec68880256f6192b9abef766d31fb04
+                properties:
+                    _fields:
+                        - "${read_windows.RTR.App_readiness_windows.status}"
+                        - "${read_windows.RTR.App_readiness_windows.passed}"
+                        - "${read_windows.RTR.App_readiness_windows.system}"
+                        - "${read_windows.RTR.App_readiness_windows.os}"
+                        - "${read_windows.RTR.App_readiness_windows.checked_at}"
+                        - "${read_windows.RTR.App_readiness_windows.age_hours}"
+                        - "${read_windows.RTR.App_readiness_windows.blocked_count}"
+                        - "${read_windows.RTR.App_readiness_windows.warning_count}"
+                        - "${read_windows.RTR.App_readiness_windows.blocked}"
+                        - "${read_windows.RTR.App_readiness_windows.warnings}"
+                        - "${read_windows.RTR.App_readiness_windows.fix}"
+                        - "${read_windows.RTR.App_readiness_windows.report}"
+                        - "${device_query.Device.query.devices.#}"
+                        - "${get_device_details.Device.GetDetails.Hostname}"
+                        - "${Workflow.Execution.ID}"
+                        - "${Workflow.Execution.Time}"
+                    foundry_app_id: ${{FOUNDRY_APP_ID}}
+            read_linux:
+                next:
+                    - log_linux
+                id: rtr_scripts.readiness_linux
+                properties:
+                    device_id: "${device_query.Device.query.devices.#}"
+                    action: read
+            log_linux:
+                id: 0ec68880256f6192b9abef766d31fb04
+                properties:
+                    _fields:
+                        - "${read_linux.RTR.App_readiness_linux.status}"
+                        - "${read_linux.RTR.App_readiness_linux.passed}"
+                        - "${read_linux.RTR.App_readiness_linux.system}"
+                        - "${read_linux.RTR.App_readiness_linux.os}"
+                        - "${read_linux.RTR.App_readiness_linux.checked_at}"
+                        - "${read_linux.RTR.App_readiness_linux.age_hours}"
+                        - "${read_linux.RTR.App_readiness_linux.blocked_count}"
+                        - "${read_linux.RTR.App_readiness_linux.warning_count}"
+                        - "${read_linux.RTR.App_readiness_linux.blocked}"
+                        - "${read_linux.RTR.App_readiness_linux.warnings}"
+                        - "${read_linux.RTR.App_readiness_linux.fix}"
+                        - "${read_linux.RTR.App_readiness_linux.report}"
+                        - "${device_query.Device.query.devices.#}"
+                        - "${get_device_details.Device.GetDetails.Hostname}"
+                        - "${Workflow.Execution.ID}"
+                        - "${Workflow.Execution.Time}"
+                    foundry_app_id: ${{FOUNDRY_APP_ID}}
+        conditions:
+            is_windows_in_groups:
+                next:
+                    - read_windows
+                expression: get_device_details.Device.GetDetails.Platform:'Windows'
+                display:
+                    - Platform is equal to Windows
+                    - Host groups includes to [parameterized]
+            is_linux_in_groups:
+                next:
+                    - read_linux
+                expression: get_device_details.Device.GetDetails.Platform:'Linux'
+                display:
+                    - Platform is equal to Linux
+                    - Host groups includes to [parameterized]

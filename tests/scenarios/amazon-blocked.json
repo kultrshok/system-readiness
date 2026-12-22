@@ -1,0 +1,74 @@
+{
+	"platform": "linux",
+	"hostname": "app03",
+	"now": "2026-12-22T12:00:00+00:00",
+	"admin": true,
+	"address": "10.0.0.22",
+	"files": {
+		"/etc/os-release": "NAME=\"Amazon Linux\"\nVERSION=\"2023\"\nID=\"amzn\"\nID_LIKE=\"fedora\"\nVERSION_ID=\"2023\"\nPRETTY_NAME=\"Amazon Linux 2023.9.20260105\"\n"
+	},
+	"paths": [],
+	"commands": {
+		"uname -r": [
+			0,
+			"6.1.158-180.294.amzn2023.x86_64\n"
+		],
+		"/opt/CrowdStrike/falconctl -g --rfm-state": [
+			0,
+			"rfm-state=false.\n"
+		],
+		"/opt/CrowdStrike/falconctl -g --aid": [
+			0,
+			"aid=\"0123456789abcdef0123456789abcdef\".\n"
+		],
+		"systemctl show -p LoadState -p ActiveState taniumclient": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"systemctl show -p LoadState -p ActiveState TaniumClient": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"systemctl show -p LoadState -p ActiveState cribl-edge": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
+		],
+		"systemctl show -p LoadState -p ActiveState cribl": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"dnf --version": [
+			0,
+			"4.14.0\n"
+		],
+		"dnf -q updateinfo list --security": [
+			0,
+			""
+		],
+		"dnf -q updateinfo list --all": [
+			0,
+			""
+		],
+		"dnf -q check-update": [
+			0,
+			""
+		],
+		"dnf needs-restarting -r": [
+			0,
+			"No core libraries or services have been updated since boot-up.\nReboot should not be necessary.\n"
+		],
+		"dnf -q --releasever=latest updateinfo list --security": [
+			0,
+			"ALAS2023-2026-1201 Important/Sec. curl-minimal-8.17.0-1.amzn2023.0.2.x86_64\nALAS2023-2026-1204 Medium/Sec.    openssl-libs-1:3.5.4-1.amzn2023.0.1.x86_64\n"
+		],
+		"dnf -q --releasever=latest check-update": [
+			100,
+			"\ncurl-minimal.x86_64   8.17.0-1.amzn2023.0.2   amazonlinux\nopenssl-libs.x86_64   1:3.5.4-1.amzn2023.0.1   amazonlinux\n"
+		],
+		"systemctl show -p LoadState -p ActiveState falcon-sensor": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		]
+	},
+	"times": {}
+}

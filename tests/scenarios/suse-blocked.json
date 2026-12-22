@@ -1,0 +1,62 @@
+{
+	"platform": "linux",
+	"hostname": "db02",
+	"now": "2026-12-22T12:00:00+00:00",
+	"admin": true,
+	"address": "10.0.0.22",
+	"files": {
+		"/etc/os-release": "NAME=\"SLES\"\nVERSION_ID=\"15.7\"\nPRETTY_NAME=\"SUSE Linux Enterprise Server 15 SP7\"\nID=\"sles\"\nID_LIKE=\"suse\"\n"
+	},
+	"paths": [
+		"/opt/CrowdStrike/falconctl"
+	],
+	"commands": {
+		"uname -r": [
+			0,
+			"6.4.0-150700.53-default\n"
+		],
+		"systemctl show -p LoadState -p ActiveState falcon-sensor": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
+		],
+		"/opt/CrowdStrike/falconctl -g --rfm-state": [
+			0,
+			"rfm-state=false.\n"
+		],
+		"/opt/CrowdStrike/falconctl -g --aid": [
+			0,
+			"aid=\"0123456789abcdef0123456789abcdef\".\n"
+		],
+		"systemctl show -p LoadState -p ActiveState taniumclient": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
+		],
+		"systemctl show -p LoadState -p ActiveState TaniumClient": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"systemctl show -p LoadState -p ActiveState cribl-edge": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
+		],
+		"systemctl show -p LoadState -p ActiveState cribl": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"zypper --version": [
+			0,
+			"zypper 1.14.90\n"
+		],
+		"zypper --non-interactive --xmlout --no-refresh list-patches": [
+			0,
+			"<?xml version='1.0'?>\n<stream>\n<update-status version=\"0.6\">\n<update-list>\n<update name=\"SUSE-SLE-2026-4001\" edition=\"1\" arch=\"noarch\" status=\"needed\" category=\"security\" severity=\"important\" kind=\"patch\"><summary>Security update for openssl-3</summary></update>\n<update name=\"SUSE-SLE-2026-4002\" edition=\"1\" arch=\"noarch\" status=\"needed\" category=\"recommended\" severity=\"moderate\" kind=\"patch\"><summary>Recommended update</summary></update>\n</update-list>\n</update-status>\n</stream>\n"
+		],
+		"zypper needs-rebooting": [
+			0,
+			""
+		]
+	},
+	"times": {
+		"/var/cache/zypp/raw/*/repodata/*": "2026-12-21T01:00:00+00:00"
+	}
+}

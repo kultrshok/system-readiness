@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json-schema.org/draft-07/schema",
+	"type": "object",
+	"properties": {
+		"action": {
+			"type": "string",
+			"enum": [
+				"start",
+				"read"
+			],
+			"title": "Action",
+			"description": "start runs the checks in the background, read returns the last result"
+		},
+		"tool_path": {
+			"type": "string",
+			"title": "Tool folder",
+			"description": "Full path of the System Readiness folder on that system or a share. Only needed for start"
+		}
+	},
+	"required": [
+		"action"
+	]
+}

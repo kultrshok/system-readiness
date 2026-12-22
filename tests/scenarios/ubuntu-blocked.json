@@ -1,0 +1,72 @@
+{
+	"platform": "linux",
+	"hostname": "db02",
+	"now": "2026-12-22T12:00:00+00:00",
+	"admin": true,
+	"address": "10.0.0.22",
+	"files": {
+		"/etc/os-release": "PRETTY_NAME=\"Ubuntu 24.04.3 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nID=ubuntu\nID_LIKE=debian\n"
+	},
+	"paths": [
+		"/opt/CrowdStrike/falconctl",
+		"/var/lib/dpkg/status",
+		"/var/run/reboot-required"
+	],
+	"commands": {
+		"uname -r": [
+			0,
+			"6.8.0-90-generic\n"
+		],
+		"systemctl show -p LoadState -p ActiveState falcon-sensor": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
+		],
+		"/opt/CrowdStrike/falconctl -g --rfm-state": [
+			0,
+			"rfm-state=true.\n"
+		],
+		"/opt/CrowdStrike/falconctl -g --aid": [
+			0,
+			"aid=\"0123456789abcdef0123456789abcdef\".\n"
+		],
+		"systemctl show -p LoadState -p ActiveState taniumclient": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"systemctl show -p LoadState -p ActiveState TaniumClient": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"systemctl show -p LoadState -p ActiveState cribl-edge": [
+			0,
+			"LoadState=loaded\nActiveState=inactive\n"
+		],
+		"systemctl show -p LoadState -p ActiveState cribl": [
+			0,
+			"LoadState=not-found\nActiveState=inactive\n"
+		],
+		"apt --version": [
+			0,
+			"apt 2.8.3 (amd64)\n"
+		],
+		"apt list --upgradable": [
+			0,
+			"\nWARNING: apt does not have a stable CLI interface. Use with caution in scripts.\n\nListing...\ncurl/noble-updates 8.5.0-2ubuntu10.18 amd64 [upgradable from: 8.5.0-2ubuntu10.15]\nopenssl/noble-updates,noble-security 3.0.13-0ubuntu3.9 amd64 [upgradable from: 3.0.13-0ubuntu3.6]\ntzdata/noble-updates 2026c-0ubuntu0.24.04.1 all [upgradable from: 2026b-0ubuntu0.24.04.1]\n"
+		],
+		"apt-cache madison curl tzdata": [
+			0,
+			"      curl | 8.5.0-2ubuntu10.18 | http://archive.example.com/ubuntu noble-updates/main amd64 Packages\n      curl | 8.5.0-2ubuntu10.17 | http://security.example.com/ubuntu noble-security/main amd64 Packages\n    tzdata | 2026c-0ubuntu0.24.04.1 | http://archive.example.com/ubuntu noble-updates/main amd64 Packages\n    tzdata | 2026a-0ubuntu0.24.04 | http://security.example.com/ubuntu noble-security/main amd64 Packages\n"
+		],
+		"dpkg --compare-versions 8.5.0-2ubuntu10.17 gt 8.5.0-2ubuntu10.15": [
+			0,
+			""
+		],
+		"dpkg --compare-versions 2026a-0ubuntu0.24.04 gt 2026b-0ubuntu0.24.04.1": [
+			1,
+			""
+		]
+	},
+	"times": {
+		"/var/lib/apt/lists/*security*Release": "2026-12-22T01:00:00+00:00"
+	}
+}
