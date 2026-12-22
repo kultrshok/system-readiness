@@ -15,7 +15,7 @@ import gates
 import systems
 from dashboard import COLORS, STACK
 from systems import WORDS
-from widgets import CARD, GRAY, INK, LINE, NAVY, Card, Scroller, Tip, face, follow
+from widgets import CARD, GRAY, INK, LINE, NAVY, TIP_DELAY, Card, Scroller, Tip, face, follow
 
 TITLE = "Dashboard"
 ALL = "All"
@@ -28,38 +28,76 @@ class Chart(tk.Canvas):
 
 	def __init__(self, parent, draw, high):
 		super().__init__(parent, background=CARD, highlightthickness=0, height=high)
-		self.draw, self.box, self.width = draw, None, 0
+		self.draw, self.areas, self.wide, self.over, self.box, self.timer = draw, [], 0, None, None, None
 		self.bind("<Configure>", self.resize)
-		self.bind("<Leave>", self.hide)
-		self.bind("<Destroy>", self.hide)
+		self.bind("<Motion>", lambda event: self.hover(event.x, event.y))
+		self.bind("<Leave>", lambda event: self.check())
+		self.bind("<Button-1>", self.click)
+		self.bind("<Destroy>", lambda event: self.hide())
 
 	def resize(self, event):
-		if event.width != self.width:
-			self.width = event.width
+		if event.width != self.wide and event.width > 1:
+			self.wide = event.width
+			self.hide()
 			self.delete("all")
+			self.areas = []
 			self.draw(self, event.width)
 
 	def target(self, left, top, right, bottom, tip, click=None):
-		"""An invisible area over a mark, larger than the mark itself."""
-		item = self.create_rectangle(left, top, right, bottom, outline="", fill="")
-		self.tag_bind(item, "<Enter>", lambda event: self.show(event, tip, click))
-		self.tag_bind(item, "<Leave>", self.hide)
-		if click:
-			self.tag_bind(item, "<Button-1>", lambda event: (self.hide(), click()))
+		"""An area around a mark, larger than the mark itself."""
+		self.areas.append((left, top, right, bottom, tip, click))
 
-	def show(self, event, tip, click):
+	def at(self, x, y):
+		return next((area for area in self.areas if area[0] <= x < area[2] and area[1] <= y < area[3]), None)
+
+	def hover(self, x, y):
+		area = self.at(x, y)
+		if area is self.over:
+			return
 		self.hide()
-		self.configure(cursor="hand2" if click else "")
-		self.box = tk.Toplevel(self)
-		self.box.wm_overrideredirect(True)
-		tk.Label(self.box, text=tip, background="#111827", foreground="#FFFFFF", justify="left", wraplength=360, padx=10, pady=7).pack()
-		self.box.update_idletasks()
-		self.box.wm_geometry("+%d+%d" % (min(event.x_root + 14, self.winfo_screenwidth() - self.box.winfo_reqwidth() - 8), min(event.y_root + 16, self.winfo_screenheight() - self.box.winfo_reqheight() - 8)))
+		self.over = area
+		self.configure(cursor="hand2" if area and area[5] else "")
+		if area:
+			self.timer = self.after(TIP_DELAY, self.show)
 
-	def hide(self, event=None):
+	def check(self):
+		"""Goes by where the mouse really is. Windows says it left when only the help box opened, and closing the box for that makes it flicker."""
+		x, y = self.winfo_pointerx() - self.winfo_rootx(), self.winfo_pointery() - self.winfo_rooty()
+		if self.over and not (0 <= x < self.winfo_width() and self.at(x, y) is self.over):
+			self.hide()
+		elif self.box:
+			self.timer = self.after(150, self.check)
+
+	def show(self):
+		self.timer = None
+		if not self.over or not self.winfo_viewable():
+			return
+		box = tk.Toplevel(self)
+		# out of sight until it has its place
+		box.withdraw()
+		box.wm_overrideredirect(True)
+		tk.Label(box, text=self.over[4], background="#111827", foreground="#FFFFFF", justify="left", wraplength=360, padx=10, pady=7).pack()
+		box.update_idletasks()
+		x, y = self.winfo_pointerxy()
+		wide, high = box.winfo_reqwidth(), box.winfo_reqheight()
+		# beside the mouse, on the other side near an edge, never under it
+		box.wm_geometry("+%d+%d" % (x + 14 if x + 14 + wide < self.winfo_screenwidth() else max(0, x - wide - 10), y + 18 if y + 18 + high < self.winfo_screenheight() else max(0, y - high - 10)))
+		box.deiconify()
+		self.box = box
+		self.timer = self.after(150, self.check)
+
+	def hide(self):
+		if self.timer:
+			self.after_cancel(self.timer)
 		if self.box:
 			self.box.destroy()
-			self.box = None
+		self.timer = self.box = self.over = None
+
+	def click(self, event):
+		area = self.at(event.x, event.y)
+		self.hide()
+		if area and area[5]:
+			area[5]()
 
 
 class Systems:
@@ -95,6 +133,8 @@ class Systems:
 		self.frame.bind("<Destroy>", self.gone)
 		self.poll()
 		self.load()
+		self.showCharts()
+		self.frame.focus_set()
 
 	def gone(self, event):
 		if event.widget is self.frame:
@@ -156,6 +196,8 @@ class Systems:
 			child.destroy()
 		self.charts.canvas.yview_moveto(0)
 		if not self.rows:
+			if self.busy:
+				ttk.Label(self.charts.inside, text="Reading the list of systems. One moment.", style="Head.TLabel").pack(pady=60)
 			return
 		inside = ttk.Frame(self.charts.inside)
 		inside.pack(fill="x", padx=(0, 12))
@@ -177,6 +219,8 @@ class Systems:
 		box = self.card(inside, "Over time", "How the systems on this list were doing at the time.")
 		self.legend(box, [(COLORS[state], WORDS[state]) for state in STACK])
 		self.columns(box, dashboard.trend(self.rows))
+		# everything gets its final size before the first look
+		self.root.update_idletasks()
 
 	def groupVariable(self):
 		if not hasattr(self, "groupChoice"):

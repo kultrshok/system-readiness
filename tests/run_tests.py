@@ -981,6 +981,19 @@ class Window(unittest.TestCase):
 		past.leave()
 		self.assertIsNone(w.editor)
 
+	def testOneScreenAtATime(self):
+		# the button that opened a screen keeps the keyboard, so it can be pressed again behind it
+		w = self.window
+		for opener in (w.openSystems, w.openPast, w.openEditor):
+			opener()
+			first = w.editor
+			for again in (w.openSystems, w.openPast, w.openEditor):
+				again()
+			self.assertIs(w.editor, first)
+			self.root.update()
+			self.assertEqual(len(self.root.pack_slaves()), 1)
+			first.leave()
+
 	def testHoverHelp(self):
 		import widgets
 		tips = []

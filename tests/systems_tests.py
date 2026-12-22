@@ -261,6 +261,19 @@ class DashboardWindow(SystemsCase):
 			screen.groupVariable().set(group)
 			screen.regroup()
 			self.root.update()
+		chart = next(child for box in screen.charts.inside.winfo_children()[0].winfo_children() for child in box.winfo_children() if isinstance(child, systems_window.Chart))
+		area = chart.areas[0]
+		spot = area[0] + 5, area[1] + 5
+		chart.hover(*spot)
+		with mock.patch.object(chart, "winfo_pointerx", lambda: chart.winfo_rootx() + spot[0]), mock.patch.object(chart, "winfo_pointery", lambda: chart.winfo_rooty() + spot[1]):
+			chart.show()
+			box = chart.box
+			# Windows sends this when the help box opens. The mouse is still there, so the same box has to stay
+			chart.event_generate("<Leave>")
+			self.root.update()
+			self.assertIs(chart.box, box)
+			self.assertTrue(box.winfo_viewable())
+		chart.hide()
 		screen.showList({"group": ("Kind", {"Servers"}, "Servers")})
 		self.assertEqual(len(screen.shownRows), 3)
 		screen.showList({"gate": "CrowdStrike agent"})

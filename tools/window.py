@@ -563,7 +563,7 @@ class Window:
 
 	# ------------------------------------------------------------ settings screen
 	def openEditor(self):
-		if self.busy:
+		if self.busy or self.editor:
 			return
 		settings = self.settings
 		if settings is None:
@@ -576,14 +576,14 @@ class Window:
 		self.editor.frame.pack(fill="both", expand=True)
 
 	def openPast(self):
-		if self.busy:
+		if self.busy or self.editor:
 			return
 		self.main.pack_forget()
 		self.editor = past_checks.PastChecks(self.root, self.closeEditor)
 		self.editor.frame.pack(fill="both", expand=True)
 
 	def openSystems(self):
-		if self.busy:
+		if self.busy or self.editor:
 			return
 		self.main.pack_forget()
 		self.editor = systems_window.Systems(self.root, self.args.ini, self.closeEditor)
