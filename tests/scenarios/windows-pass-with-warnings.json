@@ -56,6 +56,10 @@
 		"sc query Tanium Client": [
 			0,
 			"\r\nSERVICE_NAME: x\r\n        TYPE               : 10  WIN32\r\n        STATE              : 4  RUNNING\r\n        WIN32_EXIT_CODE    : 0  (0x0)\r\n"
+		],
+		"sc query ZSATunnel": [
+			0,
+			"\r\nSERVICE_NAME: x\r\n        TYPE               : 10  WIN32\r\n        STATE              : 4  RUNNING\r\n        WIN32_EXIT_CODE    : 0  (0x0)\r\n"
 		]
 	},
 	"paths": [],

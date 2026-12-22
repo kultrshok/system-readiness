@@ -62,6 +62,10 @@
 		"dnf needs-restarting -r": [
 			0,
 			"No core libraries or services have been updated since boot-up.\nReboot should not be necessary.\n"
+		],
+		"systemctl show -p LoadState -p ActiveState zstunnel": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
 		]
 	},
 	"times": {}

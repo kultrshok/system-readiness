@@ -107,7 +107,7 @@ def story():
 	s += [PageBreak(), Paragraph("Run it on Windows", H1)]
 	s += steps("Unzip the whole folder somewhere you can write to, such as your Documents folder. Don't run it from inside the zip.",
 		"Double-click <b>System Readiness.cmd</b>.",
-		"Answer the questions at the top. Is this system internet facing? Not sure? Ask the network team. Don't guess.",
+		"On a server, answer the question at the top: is it internet facing? Not sure? Ask the network team. Don't guess.",
 		"Press <b>Run checks</b>. The first run can take a few minutes, because Windows Update takes its time.",
 		"Red or warning? Press <b>How to fix it</b> on that gate and follow the steps. Then run the checks again.",
 		"All clear? Press <b>Save certificate</b>.")
@@ -143,10 +143,13 @@ def story():
 			("<b>CrowdStrike agent</b>", "Red", "Is the Falcon sensor installed and running? On Linux with root, also whether it has an agent ID and isn't in reduced functionality mode."),
 			("<b>System updates</b>", "Red", "Security updates waiting, a restart that's still needed, and whether the operating system is still supported. Other updates are a warning."),
 			("<b>Known CVEs</b>", "Red", "Windows: every installed program is compared with the national CVE list (NVD) and the CISA list of CVEs that attackers are using. Linux: the distribution's own security advisories."),
-			("<b>Cloudflare</b>", "Red", "Is the system internet facing? If so, is Cloudflare set up? Then it checks: the public name has to point to Cloudflare, or the Cloudflare tunnel on this system has to be connected. Said to be done but can't be confirmed is a warning."),
+			("<b>Cloudflare</b>", "Red", "Servers only. Is the system internet facing? If so, is Cloudflare set up? Then it checks: the public name has to point to Cloudflare, or the Cloudflare tunnel on this system has to be connected. Said to be done but can't be confirmed is a warning."),
+			("<b>Zscaler agent</b>", "Red", "Is the Client Connector installed and its tunnel service running? Installed but stopped is a warning."),
 			("<b>Tanium agent</b>", "Red", "Is the client installed? Installed but stopped is a warning."),
 			("<b>Cribl agent</b>", "Warning", "Is it installed and running?")),
 		para("Everything in the \"If it fails\" column can be changed. See Edit gates."),
+		Paragraph("Workstation or server?", H2),
+		para("The tool works it out and shows it behind the operating system. A workstation skips the Cloudflare gate. Windows says which one it is. On Linux the tool goes by the edition, the kind of computer and whether it starts with a desktop. In doubt it's a server, because servers get more checks. Under Edit gates you pick which kind each gate is for."),
 		Paragraph("What it can't see", H2)]
 	s += bullets("Programs that don't show up in the installed programs list, such as a portable copy in a folder.",
 		"Programs it can't match to the CVE list. It doesn't skip them quietly. It names them in a warning so you can check them by hand.",

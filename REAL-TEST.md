@@ -22,15 +22,26 @@ This matters most. A gate that never goes red is worse than no gate.
 
 - [ ] Windows: `sc query csagent` and `sc query CSFalconService` match what the tool says.
 - [ ] Linux as a normal user, then with sudo: the CrowdStrike result makes sense both times.
+- [ ] Zscaler is found on Windows (service `ZSATunnel`) and Linux (service `zstunnel`). The names come from public scripts and guides, not from a real installation. Different on yours? Change them under Edit gates.
+- [ ] Zscaler switched off or signed out: decide whether the result is what you want.
 - [ ] Tanium and Cribl are found where your installers put them, if you use them. Other tools, service names or folders? Change them under Edit gates.
 
-## 4. Windows updates
+## 4. Workstation or server
+
+The kind stands behind the operating system at the top of the window.
+
+- [ ] A Windows laptop or desktop says workstation, and nobody is asked about Cloudflare.
+- [ ] A Windows server says server, and Cloudflare is checked.
+- [ ] A Linux server says server, with and without a desktop installed. Look closely at servers in a tower case that start with a desktop: the tool calls those workstations.
+- [ ] A Linux laptop says workstation. A virtual Linux desktop says server, so it still gets the Cloudflare question.
+
+## 5. Windows updates
 
 - [ ] The waiting updates match Settings, Windows Update.
 - [ ] A machine managed by WSUS, Intune or Configuration Manager gives a sensible answer. The tool asks the source the machine is set to use, so an update nobody approved there may not show.
 - [ ] A machine with Constrained Language Mode or application control: the tool runs, or fails with a clear message. It must not pass.
 
-## 5. Linux updates
+## 6. Linux updates
 
 The output of dnf, yum and zypper was only simulated. Compare each distribution with its own command:
 
@@ -46,7 +57,7 @@ The output of dnf, yum and zypper was only simulated. Compare each distribution 
 - [ ] A Red Hat system with no subscription does not pass.
 - [ ] The arm64 download starts on an ARM server. It was never started before release.
 
-## 6. Another system, a share, Group Policy
+## 7. Another system, a share, Group Policy
 
 PowerShell remoting was never tried against a second Windows computer. SSH was tried against one Ubuntu server.
 
@@ -60,13 +71,13 @@ PowerShell remoting was never tried against a second Windows computer. SSH was t
 - [ ] `--collect` with `--expected` lists a computer that never reported.
 - [ ] CrowdStrike Fusion: the checklist in `foundry/README.md`.
 
-## 7. Cloudflare
+## 8. Cloudflare
 
 - [ ] A public host name behind Cloudflare is confirmed.
 - [ ] A name that points straight at a server is red.
 - [ ] A system with a Cloudflare tunnel is confirmed without a host name.
 
-## 8. Known CVEs
+## 9. Known CVEs
 
 - [ ] Read the "not in the CVE list" warning on an everyday computer. For programs you use everywhere, add a line to `tools/software_map.json`.
 - [ ] Compare one machine with your vulnerability scanner. Differences are worth a look on both sides.

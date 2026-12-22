@@ -43,6 +43,8 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 
 - `RemoteWindows.wrap` has to run the script block (`& %s`). A block that is only named answers with its own text.
 - Start Windows PowerShell with `system_access.plainEnvironment()`, or PowerShell 7 hands it modules that don't fit.
+- `system_access.role()` answers workstation or server and keeps the answer. In doubt it says server: a server gets more checks. Never turn that around.
+- A `gates.json` saved before a new standard gate or gate field came along keeps working, but doesn't get the new gate. "Back to the standard gates" does.
 - A lost connection raises `ConnectionLost` and ends the run without a result. Never turn it into a gate finding.
 - NVD has dates and years as version limits. `software.affected()` calls those unknown unless the program counts in years too.
 - SQLite doesn't take `file://server/share`. `cve_feed.address()` writes it the way it does.
@@ -61,5 +63,6 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 
 ## Changelog
 
+- **Next:** Zscaler gate. Tells workstations and servers apart, and checks Cloudflare on servers only.
 - **0.1.1:** wording for a public release. No change in how it works.
 - **0.1.0:** first version.

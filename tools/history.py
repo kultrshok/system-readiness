@@ -71,7 +71,7 @@ def cleanResult(raw):
 		raise ValueError("time")
 	checked = [gate for gate in found if gate["status"] != gates.NA]
 	return {
-		"system": text(raw["system"]), "os": text(raw["os"]), "simulated": bool(raw["simulated"]), "via": text(raw.get("via", "")), "time": when, "gates": found, "off": texts(raw["off"]),
+		"system": text(raw["system"]), "os": text(raw["os"]), "role": text(raw.get("role", "")), "simulated": bool(raw["simulated"]), "via": text(raw.get("via", "")), "time": when, "gates": found, "off": texts(raw["off"]),
 		"passed": bool(checked) and all(gate["status"] != gates.RED for gate in checked),
 	}
 

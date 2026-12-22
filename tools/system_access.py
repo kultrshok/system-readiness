@@ -44,6 +44,8 @@ class RealSystem:
 	simulated = False
 	# how a system elsewhere is reached, empty for this computer
 	via = ""
+	# workstation or server, see role()
+	role = None
 
 	def __init__(self):
 		self.windows = os.name == "nt"
@@ -327,9 +329,36 @@ def linuxFacts(system):
 	}
 
 
+# what Linux distributions call their editions in os-release
+WORKSTATION_EDITIONS = {"workstation", "client", "desktop", "kde", "silverblue", "kinoite"}
+# chassis types from the SMBIOS standard: laptops, tablets and the like, then desk and tower computers
+PORTABLE, DESK = {"8", "9", "10", "11", "14", "30", "31", "32"}, {"3", "4", "5", "6", "7", "13", "15", "16"}
+
+
+def findRole(system):
+	if system.windows:
+		return "workstation" if str(system.registry(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType") or "").lower() == "client" else "server"
+	found = re.search(r"^VARIANT_ID=[\"']?([\w.-]+)", system.readText("/etc/os-release") or system.readText("/usr/lib/os-release") or "", re.MULTILINE)
+	if found:
+		return "workstation" if found.group(1).lower() in WORKSTATION_EDITIONS else "server"
+	chassis = (system.readText("/sys/class/dmi/id/chassis_type") or "").strip()
+	if chassis in PORTABLE:
+		return "workstation"
+	# a tower can be either, so it also has to start with a desktop
+	return "workstation" if chassis in DESK and system.run("systemctl", "get-default")[1].strip() == "graphical.target" else "server"
+
+
+def role(system):
+	"""workstation or server. Anything unclear is a server, because servers get more checks."""
+	if system.role is None:
+		system.role = findRole(system)
+	return system.role
+
+
 def facts(system):
 	result = windowsFacts(system) if system.windows else linuxFacts(system)
 	result["hostname"] = system.hostname()
 	detail = "build " + result["version"] if system.windows else "kernel " + result["kernel"] if result["kernel"] else ""
-	result["os"] = "%s (%s)" % (result["name"], detail) if detail else result["name"]
+	result["role"] = role(system)
+	result["os"] = ("%s (%s)" % (result["name"], detail) if detail else result["name"]) + ", " + result["role"]
 	return result

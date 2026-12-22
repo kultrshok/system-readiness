@@ -51,6 +51,10 @@
 		"apt list --upgradable": [
 			0,
 			"Listing...\n"
+		],
+		"systemctl show -p LoadState -p ActiveState zstunnel": [
+			0,
+			"LoadState=loaded\nActiveState=active\n"
 		]
 	},
 	"times": {

@@ -105,6 +105,7 @@ WHY = {
 WHYTEXT = option("why", "Why it matters: shown when it fails and when the mouse rests on the gate", "text", "")
 HELP = option("help", "How to fix it, in your own words: one step per line, web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon: or SUSE: to show it only there", "lines", [])
 PLATFORMS = ("both", "windows", "linux")
+ROLES = ("both", "workstation", "server")
 
 
 # ------------------------------------------------------------ settings file
@@ -160,6 +161,8 @@ def cleanGate(raw):
 		raise SettingsError("%s: enabled has to be true or false." % name)
 	if raw.get("platform", "both") not in PLATFORMS:
 		raise SettingsError("%s: platform has to be both, windows or linux." % name)
+	if raw.get("role", "both") not in ROLES:
+		raise SettingsError("%s: role has to be both, workstation or server." % name)
 	given = raw.get("options", {})
 	specs = TYPES[raw["type"]]["options"]
 	if not isinstance(given, dict) or set(given) - {spec["key"] for spec in specs}:
@@ -167,7 +170,7 @@ def cleanGate(raw):
 	options = {spec["key"]: cleanOption(spec, given.get(spec["key"], copy.copy(spec["default"])), name) for spec in specs}
 	return {
 		"id": ident, "name": name, "type": raw["type"], "enabled": raw.get("enabled", True), "severity": raw["severity"],
-		"platform": raw.get("platform", "both"), "why": cleanOption(WHYTEXT, raw.get("why", ""), name), "help": cleanOption(HELP, raw.get("help", []), name), "options": options,
+		"platform": raw.get("platform", "both"), "role": raw.get("role", "both"), "why": cleanOption(WHYTEXT, raw.get("why", ""), name), "help": cleanOption(HELP, raw.get("help", []), name), "options": options,
 	}
 
 
@@ -970,7 +973,7 @@ def questions(gate):
 
 # ------------------------------------------------------------ the run
 def applies(gate, system):
-	return gate["platform"] in ("both", "windows" if system.windows else "linux")
+	return gate["platform"] in ("both", "windows" if system.windows else "linux") and gate["role"] in ("both", system_access.role(system))
 
 
 def runGate(system, info, gate, answers):
@@ -993,7 +996,7 @@ def runGate(system, info, gate, answers):
 	status = NA if found.skipped else {0: PASS, 1: WARNING, 2: RED}[worst]
 	return {
 		"id": gate["id"], "name": gate["name"], "severity": gate["severity"], "status": status, "why": gate["why"] or WHY.get(gate["type"], ""), "findings": list(found),
-		"summary": "Doesn't apply to this operating system." if status == NA else found.good if status == PASS else found.headline or " ".join(item["text"] for item in found if item["severity"] != NOTE),
+		"summary": ("Not checked on a %s." % info["role"] if gate["role"] not in ("both", info["role"]) else "Doesn't apply to this operating system.") if status == NA else found.good if status == PASS else found.headline or " ".join(item["text"] for item in found if item["severity"] != NOTE),
 	}
 
 
@@ -1011,7 +1014,7 @@ def run(settings, system, answers, progress=lambda number, total, gate: None, sa
 			results[-1]["findings"].append({"severity": NOTE, "text": trouble, "items": [], "fix": [], "links": []})
 	checked = [item for item in results if item["status"] != NA]
 	return {
-		"system": info["hostname"], "os": info["os"], "simulated": system.simulated, "via": system.via,
+		"system": info["hostname"], "os": info["os"], "role": info["role"], "simulated": system.simulated, "via": system.via,
 		"time": system.now().astimezone().isoformat(timespec="seconds"),
 		"passed": bool(checked) and all(item["status"] != RED for item in checked),
 		"gates": results, "off": [gate["name"] for gate in settings["gates"] if not gate["enabled"]],

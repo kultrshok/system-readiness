@@ -131,7 +131,7 @@ def openLink(address):
 
 MEANING = {
 	gates.PASS: "This gate passed.", gates.WARNING: "Worth fixing, but it doesn't stop the certificate. It gets printed on it.",
-	gates.RED: "This stops the certificate. Fix it, then run the checks again.", gates.NA: "This gate is for another operating system.",
+	gates.RED: "This stops the certificate. Fix it, then run the checks again.", gates.NA: "This gate isn't for this kind of system.",
 	None: "Not checked yet. Press Run checks.",
 }
 
