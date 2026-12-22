@@ -37,7 +37,10 @@ def cveSteps(name, version, fixed, after, advice, exploited, isWindows, partly="
 	if newer:
 		steps.append("Version %s is already installed next to it. Uninstall the old %s: Settings, Apps, Installed apps (admin). If a program still needs it, update that program first." % (newer, version))
 		return steps + [AGAIN]
-	if fixed:
+	if fixed and re.fullmatch(r"\d{4}-\d\d-\d\d", fixed):
+		# some records name a day in place of a version
+		steps.append("Update %s to a version that came out on %s or later. Version %s is installed now." % (name, fixed, version))
+	elif fixed:
 		steps.append("Update %s to version %s or later. Version %s is installed now." % (name, fixed, version))
 	elif after:
 		steps.append("Update %s to a version newer than %s. Version %s is installed now." % (name, after, version))

@@ -26,6 +26,11 @@ UNINSTALL = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
 HOSTNAME = re.compile(r"(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?", re.IGNORECASE)
 
 
+def plainEnvironment(**more):
+	"""For starting Windows PowerShell. PowerShell 7 hands down its own module path, and Windows PowerShell then loads modules that don't fit it."""
+	return dict({key: value for key, value in os.environ.items() if key.upper() != "PSMODULEPATH"}, **more)
+
+
 class ConnectionLost(Exception):
 	"""The system being checked can't be asked anything any more, so the run has to stop."""
 
@@ -74,6 +79,7 @@ class RealSystem:
 			system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
 			args[0] = str(system32 / {"powershell": r"WindowsPowerShell\v1.0\powershell.exe"}.get(args[0], args[0] + ".exe"))
 			options["creationflags"] = subprocess.CREATE_NO_WINDOW
+			options["env"] = plainEnvironment()
 		else:
 			options["env"] = dict(os.environ, LC_ALL="C", LANG="C", PATH="/usr/sbin:/usr/bin:/sbin:/bin")
 		try:

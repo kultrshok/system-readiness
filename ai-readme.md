@@ -41,6 +41,8 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 - The bundled Linux Python draws window text with plain bitmap fonts. The launcher uses the system's python3 when it has tkinter.
 - `openSUSE` and `SLES` output of zypper was written from its documentation, not captured.
 
+- `RemoteWindows.wrap` has to run the script block (`& %s`). A block that is only named answers with its own text.
+- Start Windows PowerShell with `system_access.plainEnvironment()`, or PowerShell 7 hands it modules that don't fit.
 - A lost connection raises `ConnectionLost` and ends the run without a result. Never turn it into a gate finding.
 - NVD has dates and years as version limits. `software.affected()` calls those unknown unless the program counts in years too.
 - SQLite doesn't take `file://server/share`. `cve_feed.address()` writes it the way it does.

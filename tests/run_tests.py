@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # Offline tests: made-up systems, made-up CVEs, no network. Run: python tests/run_tests.py
+import threading
+import base64
 import contextlib
 import copy
 import gzip
@@ -539,11 +541,12 @@ class OtherSystems(unittest.TestCase):
 	@unittest.skipUnless(os.name == "nt", "needs Windows PowerShell")
 	def testWindowsAnswersAreTheSame(self):
 		def opener():
-			channel = remote.Channel([remote.powershellProgram(), "-NoProfile", "-NonInteractive", "-Command", "-"], creationflags=subprocess.CREATE_NO_WINDOW)
+			channel = remote.Channel([remote.powershellProgram(), "-NoProfile", "-NonInteractive", "-Command", "-"], env=system_access.plainEnvironment(), creationflags=subprocess.CREATE_NO_WINDOW)
 			channel.send("'@@ready'")
 			channel.wait("@@ready", 60)
 			return channel
 		other = remote.RemoteWindows("here", "SSH", opener)
+		self.assertEqual(other.hostname(), system_access.RealSystem().hostname())
 		key = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"
 		try:
 			self.same(
@@ -560,6 +563,28 @@ class OtherSystems(unittest.TestCase):
 			self.assertFalse(other.portOpen(port))
 		finally:
 			other.close()
+
+	def testWindowsQuestionsAreRunNotOnlyBuilt(self):
+		"""A script block that's only named answers with its own text."""
+		sent = []
+		class Shell:
+			lock, count, errors = threading.Lock(), 0, []
+			def send(self, line):
+				sent.append(line)
+			def wait(self, mark, timeout):
+				return base64.b64encode(b'{"ok": true, "value": 5}').decode()
+			def close(self):
+				pass
+		for wrap in ({}, {"wrap": "Invoke-Command -Session $s -ScriptBlock %s"}):
+			self.assertEqual(remote.RemoteWindows("here", "SSH", Shell, **wrap).ask("5"), 5)
+		self.assertIn("$r = & ([scriptblock]::Create(", sent[0])
+		self.assertIn("$r = Invoke-Command -Session $s -ScriptBlock ([scriptblock]::Create(", sent[1])
+
+	def testPowerShell7DoesNotLeakIn(self):
+		with mock.patch.dict(os.environ, {"PSModulePath": "x", "KEEP": "y"}):
+			plain = system_access.plainEnvironment(MORE="z")
+		self.assertNotIn("PSMODULEPATH", {key.upper() for key in plain})
+		self.assertEqual((plain["KEEP"], plain["MORE"]), ("y", "z"))
 
 	def testLostConnectionStopsTheRun(self):
 		system = scenario("ubuntu-pass")
@@ -743,7 +768,7 @@ class FoundryApp(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as folder:
 			def start(value):
 				command = "& ([scriptblock]::Create([IO.File]::ReadAllText('%s'))) '%s'" % (path, value)
-				done = subprocess.run([remote.powershellProgram(), "-NoProfile", "-NonInteractive", "-Command", command], capture_output=True, text=True, env=dict(os.environ, ProgramData=folder), timeout=60)
+				done = subprocess.run([remote.powershellProgram(), "-NoProfile", "-NonInteractive", "-Command", command], capture_output=True, text=True, env=system_access.plainEnvironment(ProgramData=folder), timeout=60)
 				return self.fits("readiness_windows", done.stdout)
 			self.assertEqual(start('{"action":"read"}')["status"], "missing")
 			with mock.patch.object(outputs, "machineFolder", lambda: Path(folder) / "SystemReadiness"):

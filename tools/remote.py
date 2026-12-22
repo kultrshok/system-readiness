@@ -246,8 +246,8 @@ $list = @(foreach ($place in $places) {
 class RemoteWindows(RemoteSystem):
 	windows = True
 
-	def __init__(self, target, via, opener, wrap="%s"):
-		"""`wrap` is the command that carries a script block to the other system, or just the block when the shell already runs there."""
+	def __init__(self, target, via, opener, wrap="& %s"):
+		"""`wrap` is the command that runs a script block on the other system. When the shell is already there, & runs it on the spot."""
 		self.wrap = wrap
 		super().__init__(target, via, opener)
 
@@ -290,7 +290,7 @@ class RemoteWindows(RemoteSystem):
 			return 1 if args[0] == "powershell" else None, str(error)
 
 	def hostname(self):
-		return self.value("[Environment]::MachineName") or self.target
+		return self.value("[Net.Dns]::GetHostName()") or self.target
 
 	def isAdmin(self):
 		return bool(self.value("([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)", False))
@@ -456,7 +456,7 @@ def nameFor(address):
 
 def sessionChannel(host, user, ssl, window):
 	name = nameFor(host) if isAddress(host) else host
-	env = dict(os.environ, READINESS_HOST=name, READINESS_USER=user, READINESS_SSL="1" if ssl else "")
+	env = system_access.plainEnvironment(READINESS_HOST=name, READINESS_USER=user, READINESS_SSL="1" if ssl else "")
 	channel = Channel([powershellProgram(), "-NoLogo", "-NoProfile", "-Command", "-"], env=env, creationflags=subprocess.CREATE_NO_WINDOW if window else 0)
 	channel.send(OPEN_SESSION)
 	try:
