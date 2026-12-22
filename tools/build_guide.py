@@ -138,6 +138,7 @@ def story():
 			("SUSE, openSUSE", "zypper list-patches"))]
 
 	s += [PageBreak(), Paragraph("What it checks", H1),
+		para("A suite of common tools was selected as a draft. Use something else? Swap it under Edit gates."),
 		table((0.19, 0.12, 0.69), ("Gate", "If it fails", "What it looks at"),
 			("<b>CrowdStrike agent</b>", "Red", "Is the Falcon sensor installed and running? On Linux with root, also whether it has an agent ID and isn't in reduced functionality mode."),
 			("<b>System updates</b>", "Red", "Security updates waiting, a restart that's still needed, and whether the operating system is still supported. Other updates are a warning."),
@@ -218,7 +219,7 @@ def story():
 		para("On Windows it's the same with \"System Readiness.cmd\". Exit code 0 is passed, 1 is blocked, 2 means it couldn't run. --help lists everything."),
 		Paragraph("If the tool itself trips", H2),
 		table((0.42, 0.58), ("What you see", "What to do"),
-			("Windows says it protected your PC", "The file came from the internet. Check that you got it from your own team, then right-click the zip, Properties, Unblock, and unzip it again."),
+			("Windows says it protected your PC", "The file came from the internet. Check that you got it from the release page or your own team, then right-click the zip, Properties, Unblock, and unzip it again."),
 			("The Windows Update check fails", "The Windows Update service may be off or managed. Try Settings, Windows Update, Check for updates, then run the checks again."),
 			("The CVE list can't be downloaded", "A proxy or firewall is in the way. Use the steps for a system without internet."),
 			("Something else went wrong", "Look in the error log. Windows: %APPDATA%\\SystemReadiness\\logs\\errors.log. Linux: ~/.config/SystemReadiness/logs/errors.log.")),

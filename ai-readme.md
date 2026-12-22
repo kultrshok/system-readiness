@@ -4,7 +4,7 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 
 ## Rules
 
-- **Anonymous and unbranded.** No names, employer, machine names or private paths in code, docs, tests or commits. Sample data is made up. Exception: the certificate and fix list show the username of whoever ran the checks, on purpose.
+- **Neutral.** Sample data is made up. No real names, machines or paths in code, docs or tests. Exception: the certificate and fix list show the username of whoever ran the checks, on purpose.
 - **Reaches out only when asked:** the CVE list, the Cloudflare question, `--remote`. Passwords are left to ssh and Windows.
 - **Stand-alone.** Standard library only, own Python in `runtime/`, no installs, no admin, no Node.js.
 - **Never passes unchecked.** What can't be measured fails. No change may turn "couldn't look" into a pass.
@@ -61,4 +61,5 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 
 ## Changelog
 
+- **0.1.1:** wording for a public release. No change in how it works.
 - **0.1.0:** first version.

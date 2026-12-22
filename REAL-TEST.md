@@ -22,7 +22,7 @@ This matters most. A gate that never goes red is worse than no gate.
 
 - [ ] Windows: `sc query csagent` and `sc query CSFalconService` match what the tool says.
 - [ ] Linux as a normal user, then with sudo: the CrowdStrike result makes sense both times.
-- [ ] Tanium and Cribl are found where your installers put them. Other service names or folders? Change them under Edit gates.
+- [ ] Tanium and Cribl are found where your installers put them, if you use them. Other tools, service names or folders? Change them under Edit gates.
 
 ## 4. Windows updates
 
@@ -68,6 +68,6 @@ PowerShell remoting was never tried against a second Windows computer. SSH was t
 
 ## 8. Known CVEs
 
-- [ ] Read the "not in the CVE list" warning on a normal work machine. For programs you use everywhere, add a line to `tools/software_map.json`.
+- [ ] Read the "not in the CVE list" warning on an everyday computer. For programs you use everywhere, add a line to `tools/software_map.json`.
 - [ ] Compare one machine with your vulnerability scanner. Differences are worth a look on both sides.
 - [ ] Update CVE list works through your proxy. If not, use Load CVE list.
