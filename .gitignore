@@ -5,3 +5,5 @@ dist/
 data/
 history/
 gates.json
+devices.ini
+azure-devices.ini

@@ -35,6 +35,9 @@ import remote
 import software
 import system_access
 
+sys.path.insert(0, str(ROOT / "tests"))
+from network_tests import *
+
 SCENARIOS = ROOT / "tests" / "scenarios"
 PLAIN = ROOT / "tests" / "settings.ini"
 NOT_FACING = {"cloudflare": {"facing": "no"}}
@@ -314,7 +317,7 @@ class Settings(unittest.TestCase):
 			settings["gates"].pop()
 			gates.save(settings, path)
 			self.assertEqual(gates.load(path)[0], settings)
-			self.assertEqual(len(json.loads((Path(folder) / "gates.json.bak").read_text(encoding="utf-8"))["gates"]), 7)
+			self.assertEqual(len(json.loads((Path(folder) / "gates.json.bak").read_text(encoding="utf-8"))["gates"]), len(gates.defaults()["gates"]))
 
 	def testBadSettingsAreRefused(self):
 		good = gates.defaults()
@@ -1018,7 +1021,7 @@ class Window(unittest.TestCase):
 		editor.save()
 		self.assertIsNone(w.editor)
 		saved = gates.load(self.path)[0]["gates"]
-		self.assertEqual((len(saved), saved[6]["severity"]), (7, "red"))
+		self.assertEqual((len(saved), saved[6]["severity"]), (len(gates.defaults()["gates"]), "red"))
 
 
 if __name__ == "__main__":

@@ -6,11 +6,14 @@ from tkinter import messagebox, ttk
 
 import crash_log
 import gates
+import network_gates
+import platforms
 from widgets import CARD, INK, LINE, NAVY, Scroller, Tip, face, follow
 
 SEVERITY = {gates.RED: "Red: blocks the certificate", gates.WARNING: "Warning: printed on the certificate"}
 FINE = {gates.RED: "Red", gates.WARNING: "Warning", gates.NOTE: "Note only"}
 PLATFORM = {"both": "Windows and Linux", "windows": "Windows only", "linux": "Linux only"}
+ANYWHERE = dict(PLATFORM, network="Network devices")
 ROLE = {"both": "Workstations and servers", "workstation": "Workstations only", "server": "Servers only"}
 TITLE = "Edit gates"
 HINTS = {
@@ -41,6 +44,24 @@ HINTS = {
 	"programName": "Windows: the start of the name in Installed apps. Linux: the exact package name.",
 	"minVersion": "Example: 7.4.2. Leave it empty to accept any version.",
 	"mustBe": "Use the second choice for things that shouldn't be here.",
+	"minVersions": "Example: cisco-ios 17.9.5. More release trains in use? Give each one its own line. The makes: " + ", ".join(platforms.KINDS),
+	"skipOn": "These makes aren't checked by this gate, and the report says so. The makes: " + ", ".join(platforms.KINDS),
+	"onlyOn": "The makes: " + ", ".join(platforms.KINDS),
+	"servers": "Names or addresses, the way the device has them in its settings.",
+	"communitySeverity": "SNMP v2c is still common for monitoring. Names like public always count as a failure.",
+	"probe": "One connection to port 23, closed right away. It finds what the settings don't say.",
+	"maxCpu": "The average the device gives, over five minutes where it has that.",
+	"maxMemory": "Some makes sit at 70 percent all day. That's fine.",
+	"loadSeverity": "Busy isn't broken, so this is a warning unless you say otherwise.",
+	"needed": "Tick this when a device without a failover partner isn't acceptable.",
+	"command": "Example: show ip ssh. Only commands that look are allowed: no | and no >.",
+	"mustContain": "Upper and lower case don't matter.",
+	"mustNotContain": "Upper and lower case don't matter.",
+	"oid": "Example: 1.3.6.1.2.1.1.5.0 is the device's name.",
+	"azureOnlySeverity": "Azure doesn't know what runs inside the appliance: its version, logs and ways in.",
+	"ports": "Open to the whole internet, these fail the gate. For the gate about ports that have to be up: port names such as Gi1/0/1.",
+	"ignoreNics": "For the card that visitors come in through, where 443 is meant to be open.",
+	"routeSeverity": "Set this to a note when Azure Route Server or another subscription sends the traffic.",
 	"port": "Only checks this computer, from this computer.",
 	"key": r"Example: SYSTEM\CurrentControlSet\Control\Lsa",
 	"valueName": "The name of the value inside that key.",
@@ -76,12 +97,16 @@ class Editor:
 		ttk.Button(order, text="Down", width=6, command=lambda: self.move(1)).pack(side="left", padx=6)
 		ttk.Button(order, text="Remove", width=8, command=self.remove).pack(side="left")
 		self.menu = tk.Menu(root, tearoff=False)
+		network = tk.Menu(self.menu, tearoff=False)
 		for kind, spec in gates.TYPES.items():
-			self.menu.add_command(label=spec["label"], command=lambda kind=kind: self.add(kind))
+			(network if kind in network_gates.TYPES else self.menu).add_command(label=spec["label"], command=lambda kind=kind: self.add(kind))
+		self.menu.add_cascade(label="Network devices and Azure", menu=network)
 		self.addButton = ttk.Button(left, text="Add a gate", command=self.showMenu)
 		self.addButton.pack(fill="x", pady=(8, 0))
-		Tip(self.addButton, "Agents, programs, files, ports, registry values or a question to the person. Pick one and fill in the fields.")
+		Tip(self.addButton, "Agents, programs, files, ports, registry values, network devices or a question to the person. Pick one and fill in the fields.")
 		ttk.Button(left, text="Back to the standard gates", command=self.standard).pack(fill="x", pady=(8, 0))
+		if not any(gate["type"] in network_gates.TYPES for gate in self.settings["gates"]):
+			ttk.Button(left, text="Add the network gates", command=self.addNetwork).pack(fill="x", pady=(8, 0))
 		self.scroll = Scroller(body)
 		self.scroll.pack(side="left", fill="both", expand=True)
 		self.form = None
@@ -163,6 +188,13 @@ class Editor:
 			self.fill()
 			self.select(0)
 
+	def addNetwork(self):
+		"""For settings from before the tool knew network devices."""
+		if self.keep():
+			self.settings["gates"] += gates.networkGates(self.settings)
+			self.fill()
+			self.select(len(self.settings["gates"]) - 1)
+
 	# ------------------------------------------------------------ the form
 	def draw(self):
 		if self.form:
@@ -182,8 +214,10 @@ class Editor:
 		self.textField(inside, "name", "Name", gate["name"])
 		self.checkField(inside, "enabled", "This gate is on", gate["enabled"])
 		self.choiceField(inside, "severity", "When it fails", gate["severity"], SEVERITY)
-		self.choiceField(inside, "platform", "Applies to", gate["platform"], PLATFORM)
-		self.choiceField(inside, "role", "Kind of system", gate["role"], ROLE)
+		# the gates for network devices know by themselves what they're for
+		if gate["type"] not in network_gates.TYPES:
+			self.choiceField(inside, "platform", "Applies to", gate["platform"], ANYWHERE if gate["type"] == "question" else PLATFORM)
+			self.choiceField(inside, "role", "Kind of system", gate["role"], ROLE)
 		for o in spec["options"] + [gates.WHYTEXT, gates.HELP]:
 			own = o["key"] not in gate["options"]
 			key, value = o["key"] if own else "option." + o["key"], gate[o["key"]] if own else gate["options"][o["key"]]

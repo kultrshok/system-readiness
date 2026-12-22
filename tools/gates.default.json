@@ -180,6 +180,237 @@
 				],
 				"stoppedSeverity": "warning"
 			}
+		},
+		{
+			"id": "network-version",
+			"name": "Network: approved version",
+			"type": "net_version",
+			"enabled": true,
+			"severity": "warning",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"minVersions": [],
+				"skipOn": []
+			}
+		},
+		{
+			"id": "network-cves",
+			"name": "Network: known CVEs",
+			"type": "net_cves",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"autoUpdate": true,
+				"maxAgeDays": 7,
+				"minScore": 0,
+				"openSeverity": "warning",
+				"accepted": [],
+				"skipOn": []
+			}
+		},
+		{
+			"id": "network-clock",
+			"name": "Network: clock in sync",
+			"type": "net_clock",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"skipOn": []
+			}
+		},
+		{
+			"id": "network-logging",
+			"name": "Network: logs sent to a server",
+			"type": "net_logging",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"servers": [],
+				"skipOn": []
+			}
+		},
+		{
+			"id": "network-access",
+			"name": "Network: safe ways in",
+			"type": "net_access",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"communitySeverity": "warning",
+				"probe": true,
+				"skipOn": []
+			}
+		},
+		{
+			"id": "network-signin",
+			"name": "Network: central sign-in",
+			"type": "net_signin",
+			"enabled": true,
+			"severity": "warning",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"skipOn": []
+			}
+		},
+		{
+			"id": "network-saved",
+			"name": "Network: configuration saved",
+			"type": "net_saved",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"skipOn": [
+					"f5-bigip"
+				]
+			}
+		},
+		{
+			"id": "network-health",
+			"name": "Network: hardware and load",
+			"type": "net_health",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"maxCpu": 90,
+				"maxMemory": 90,
+				"loadSeverity": "warning",
+				"skipOn": []
+			}
+		},
+		{
+			"id": "network-peer",
+			"name": "Network: failover partner",
+			"type": "net_peer",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"needed": false,
+				"skipOn": []
+			}
+		},
+		{
+			"id": "cloud-state",
+			"name": "Azure: running and healthy",
+			"type": "cloud_state",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"azureOnlySeverity": "warning"
+			}
+		},
+		{
+			"id": "cloud-exposure",
+			"name": "Azure: no open management",
+			"type": "cloud_exposure",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"ports": [
+					"22 SSH",
+					"23 Telnet",
+					"80 HTTP",
+					"161 SNMP",
+					"443 HTTPS",
+					"3389 Remote Desktop",
+					"4443 HTTPS",
+					"8080 HTTP",
+					"8443 HTTPS",
+					"10443 HTTPS"
+				],
+				"ignoreNics": []
+			}
+		},
+		{
+			"id": "cloud-forwarding",
+			"name": "Azure: traffic goes through it",
+			"type": "cloud_forwarding",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {
+				"routeSeverity": "warning"
+			}
+		},
+		{
+			"id": "cloud-redundancy",
+			"name": "Azure: survives a failure",
+			"type": "cloud_redundancy",
+			"enabled": true,
+			"severity": "warning",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {}
+		},
+		{
+			"id": "cloud-logging",
+			"name": "Azure: logs are kept",
+			"type": "cloud_logging",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {}
+		},
+		{
+			"id": "cloud-protection",
+			"name": "Azure: protection turned on",
+			"type": "cloud_protection",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [],
+			"why": "",
+			"options": {}
 		}
 	]
 }

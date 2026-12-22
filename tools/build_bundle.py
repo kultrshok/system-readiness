@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 PYTHON = "3.13.18"
 TARGETS = {"windows-x64": "windows-x86_64-none", "linux-x64": "linux-x86_64-gnu", "linux-arm64": "linux-aarch64-gnu"}
-FILES = ["README.md", "REAL-TEST.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "VERSION", "User Guide.pdf", "settings.ini"]
+FILES = ["README.md", "REAL-TEST.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "VERSION", "User Guide.pdf", "settings.ini", "devices.example.ini"]
 MAINTAINER = {"build_bundle.py", "build_support_dates.py", "build_guide.py"}
 # parts of Python the tool never uses
 UNUSED = ["include", "share", "libs", "Scripts", "Lib/test", "Lib/idlelib", "Lib/ensurepip", "Lib/site-packages", "lib/python3.13/test", "lib/python3.13/idlelib", "lib/python3.13/ensurepip", "lib/python3.13/site-packages", "lib/pkgconfig"]

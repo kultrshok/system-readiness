@@ -5,10 +5,10 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 ## Rules
 
 - **Neutral.** Sample data is made up. No real names, machines or paths in code, docs or tests. Exception: the certificate and fix list show the username of whoever ran the checks, on purpose.
-- **Reaches out only when asked:** the CVE list, the Cloudflare question, `--remote`. Passwords are left to ssh and Windows.
+- **Reaches out only when asked:** the CVE list, the Cloudflare question, `--remote`, `--device`, `--devices`, Azure. Passwords are left to ssh and Windows. API keys and SNMP passwords live in `network.Secrets`, in memory, one per device.
 - **Stand-alone.** Standard library only, own Python in `runtime/`, no installs, no admin, no Node.js.
 - **Never passes unchecked.** What can't be measured fails. No change may turn "couldn't look" into a pass.
-- **Only looks.** No command that changes the checked system.
+- **Only looks.** No command that changes the checked system. A test reads every command in `platforms.py`. Commands from a gate go through `device_shell.onlyLooks()`.
 - **Tested on made-up systems only** (`SimSystem`, `tests/scenarios`). Real machines: `REAL-TEST.md`.
 - Every error is trapped and logged with `crash_log.record()`. Never overwrite a file without asking.
 - Text for people: short, spoken, a security trainer's voice. Say why, then the steps.
@@ -26,6 +26,12 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 | `cve_feed.py` | NVD and CISA download into `data/cve.db` |
 | `system_access.py` | Everything that touches the system; `RealSystem` and `SimSystem` |
 | `remote.py`, `askpass.py` | Another system over SSH or PowerShell remoting: `RemoteLinux`, `RemoteWindows` answer the same questions as `RealSystem` |
+| `common.py` | Words and helpers every kind of gate shares |
+| `network_gates.py` | Gates for network devices and Azure: `TYPES`, `WHY`, `CHECKS`, and what to type on each make (`DO`) |
+| `network.py` | `NetworkSystem` and `SimNetwork`: one device over API, SSH or SNMP. `devices.ini`, secrets |
+| `platforms.py` | Every make: what to ask and how to read it. `KINDS` is the list |
+| `device_shell.py`, `device_api.py`, `snmp.py` | The three ways in |
+| `azure.py` | Azure Resource Manager, GET only: sign-in, `Appliance`, `discover()` |
 | `outputs.py` | `settings.ini`, the JSON and CSV formats, delivery of reports, `last.json` |
 | `fleet.py` | `--collect`: one overview of a folder of reports |
 | `certificate.py`, `pdf_writer.py` | PDFs |
@@ -51,6 +57,14 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 - Reports are written straight to their place, because a drop folder may not allow renaming.
 - `last.json` feeds the Foundry scripts. Its fields, `outputs.flat()` and both `output_schema.json` files have to stay the same, the tests check it.
 
+- Readers in `platforms.py` answer topics and raise `CantTell` when they don't recognize the answer. An empty answer isn't a good answer. "No telnet line found" only counts when the whole configuration was read, see `WHOLE`.
+- Junos applies groups and keeps deactivated lines, PAN-OS keeps what Panorama pushed somewhere else. Both hide settings from a simple search.
+- An XML element without children counts as false in Python. Compare with `None`.
+- NVD lists Cisco and Juniper versions one by one and names no fixed version. Records for certain models are in the table `hardware` and only count for sure when the model fits.
+- Lists made before the network gates have no `network` in their `meta` table. They still work for Windows; a network device asks for a new one.
+- `gates.about()` keeps the gates for computers and those for network devices apart. Without any network gate in `gates.json` the standard ones are used.
+- SNMPv3 encryption is AES-128 in plain Python, checked against the published numbers. No DES, no MD5, no AES-256: there's no one standard for that last one.
+
 ## Foundry app
 
 `foundry/app`, built from CrowdStrike's published samples and never validated in a tenant. The CLI needs a sign-in for that. Don't guess action ids or field names of platform actions: the ones used here come from the samples. Sleep and collection writes were left out for that reason.
@@ -58,11 +72,13 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 ## Recipes
 
 - **New kind of gate:** entry in `TYPES`, a check function, a row in `CHECKS`, steps in `fixes.py`, a test and a scenario.
+- **New make of network device:** a topic table and an entry in `platforms.KINDS`, a pattern in `detect()`, its name in `CPES`, steps in `network_gates.DO`, a scenario called `<make>-pass`.
 - **New program:** a line in `software_map.json` with its NVD vendor and product.
 - **Release:** `readiness.py --update-cves`, `build_support_dates.py`, screenshots in `docs/images`, `build_guide.py` (needs reportlab), `build_bundle.py` (needs uv), then run the tests inside each unpacked bundle.
 
 ## Changelog
 
+- **0.3.0:** network devices over SSH, API or SNMP, and appliances in Azure, with 15 gates of their own.
 - **0.2.0:** Zscaler gate. Tells workstations and servers apart, and checks Cloudflare on servers only.
 - **0.1.1:** wording for a public release. No change in how it works.
 - **0.1.0:** first version.
