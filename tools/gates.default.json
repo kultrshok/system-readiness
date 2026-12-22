@@ -8,6 +8,7 @@
 			"enabled": true,
 			"severity": "red",
 			"platform": "both",
+			"role": "both",
 			"help": [],
 			"why": "",
 			"options": {
@@ -22,6 +23,7 @@
 			"enabled": true,
 			"severity": "red",
 			"platform": "both",
+			"role": "both",
 			"help": [],
 			"why": "",
 			"options": {
@@ -39,6 +41,7 @@
 			"enabled": true,
 			"severity": "red",
 			"platform": "both",
+			"role": "both",
 			"help": [],
 			"why": "",
 			"options": {
@@ -57,10 +60,49 @@
 			"enabled": true,
 			"severity": "red",
 			"platform": "both",
+			"role": "server",
 			"help": [],
 			"why": "",
 			"options": {
 				"unverifiedSeverity": "warning"
+			}
+		},
+		{
+			"id": "zscaler",
+			"name": "Zscaler agent",
+			"type": "agent",
+			"enabled": true,
+			"severity": "red",
+			"platform": "both",
+			"role": "both",
+			"help": [
+				"Get the Zscaler Client Connector installer from your software portal or the Zscaler team. They know which settings go with it.",
+				"Windows: Run the installer (admin), then look for ZSATunnel in services.msc. It has to say Running.",
+				"Linux: Install the package you were given (admin).",
+				"Linux: Check that it's alive: systemctl status zstunnel   has to say active (running).",
+				"Open Zscaler and sign in with your work account, if it asks.",
+				"Run the checks again to prove it worked.",
+				"https://help.zscaler.com/zscaler-client-connector/troubleshooting-zscaler-client-connector"
+			],
+			"why": "Zscaler checks web traffic before it gets here. Without it, one bad link goes straight to this system.",
+			"options": {
+				"windowsServices": [
+					"ZSATunnel"
+				],
+				"linuxServices": [
+					"zstunnel"
+				],
+				"windowsPaths": [
+					"%ProgramFiles%\\Zscaler\\ZSATunnel\\ZSATunnel.exe",
+					"%ProgramFiles(x86)%\\Zscaler\\ZSATunnel\\ZSATunnel.exe",
+					"%ProgramFiles%\\Zscaler\\ZSATray\\ZSATray.exe",
+					"%ProgramFiles(x86)%\\Zscaler\\ZSATray\\ZSATray.exe"
+				],
+				"linuxPaths": [
+					"/opt/zscaler/bin/zstunnel",
+					"/opt/zscaler/bin/ZSTray"
+				],
+				"stoppedSeverity": "warning"
 			}
 		},
 		{
@@ -70,6 +112,7 @@
 			"enabled": true,
 			"severity": "red",
 			"platform": "both",
+			"role": "both",
 			"help": [
 				"Get the Tanium client from your software portal or the Tanium team. The installer has to come with your own tanium-init.dat file. Without it the client doesn't know who to call.",
 				"Windows: Run the installer (admin), then look for Tanium Client in services.msc. It has to say Running.",
@@ -108,6 +151,7 @@
 			"enabled": true,
 			"severity": "warning",
 			"platform": "both",
+			"role": "both",
 			"help": [
 				"In Cribl, open the Edge fleet this system belongs to and choose Add/Update Edge Node. It gives you an install command with your leader address and token already in it.",
 				"Windows: Run that command from an admin command prompt (admin), then look for Cribl in services.msc. It has to say Running.",

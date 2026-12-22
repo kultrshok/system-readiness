@@ -11,12 +11,14 @@ from widgets import CARD, INK, LINE, NAVY, Scroller, Tip, face, follow
 SEVERITY = {gates.RED: "Red: blocks the certificate", gates.WARNING: "Warning: printed on the certificate"}
 FINE = {gates.RED: "Red", gates.WARNING: "Warning", gates.NOTE: "Note only"}
 PLATFORM = {"both": "Windows and Linux", "windows": "Windows only", "linux": "Linux only"}
+ROLE = {"both": "Workstations and servers", "workstation": "Workstations only", "server": "Servers only"}
 TITLE = "Edit gates"
 HINTS = {
 	"name": "What people see on the screen and on the certificate.",
 	"enabled": "Turned off, the gate isn't checked. The certificate says which gates were off.",
 	"severity": "Red stops the certificate. Warning lets the system pass and gets printed on the certificate.",
 	"platform": "Pick one system to skip this gate on the other.",
+	"role": "Windows says which one it is. On Linux the tool goes by the edition, the kind of computer and whether it starts with a desktop. In doubt it's a server.",
 	"why": "One or two sentences. People fix things faster when they know why.",
 	"help": "Your own steps go first when this gate fails. Portal links, team names, ticket queues: put them here.",
 	"windowsServices": "The short service name, as sc query shows it. Not the display name.",
@@ -150,7 +152,7 @@ class Editor:
 		name = "New gate: " + spec["label"]
 		self.settings["gates"].append({
 			"id": gates.newIdent(name, self.settings["gates"]), "name": name, "type": kind, "enabled": True, "severity": gates.RED,
-			"platform": "windows" if kind == "registry" else "both", "why": "", "help": [], "options": {o["key"]: copy.copy(o["default"]) for o in spec["options"]},
+			"platform": "windows" if kind == "registry" else "both", "role": "both", "why": "", "help": [], "options": {o["key"]: copy.copy(o["default"]) for o in spec["options"]},
 		})
 		self.fill()
 		self.select(len(self.settings["gates"]) - 1)
@@ -181,6 +183,7 @@ class Editor:
 		self.checkField(inside, "enabled", "This gate is on", gate["enabled"])
 		self.choiceField(inside, "severity", "When it fails", gate["severity"], SEVERITY)
 		self.choiceField(inside, "platform", "Applies to", gate["platform"], PLATFORM)
+		self.choiceField(inside, "role", "Kind of system", gate["role"], ROLE)
 		for o in spec["options"] + [gates.WHYTEXT, gates.HELP]:
 			own = o["key"] not in gate["options"]
 			key, value = o["key"] if own else "option." + o["key"], gate[o["key"]] if own else gate["options"][o["key"]]

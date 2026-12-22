@@ -63,13 +63,13 @@ class Runs(unittest.TestCase):
 
 	def testPasses(self):
 		for name in ("windows-pass", "ubuntu-pass", "debian-pass", "rhel-pass", "amazon-pass"):
-			self.expect(name, True, crowdstrike="pass", system_updates="pass", known_cves="pass", cloudflare="pass", tanium="pass", cribl="pass")
+			self.expect(name, True, crowdstrike="pass", system_updates="pass", known_cves="pass", cloudflare="pass", zscaler="pass", tanium="pass", cribl="pass")
 
 	def testMissingCriblOnlyWarns(self):
 		self.expect("windows-pass-with-warnings", True, cribl="warning", known_cves="warning", tanium="pass")
 
 	def testWindowsBlocked(self):
-		found = self.expect("windows-blocked", False, crowdstrike="red", system_updates="red", known_cves="red", tanium="red", cribl="warning")
+		found = self.expect("windows-blocked", False, crowdstrike="red", system_updates="red", known_cves="red", zscaler="red", tanium="red", cribl="warning")
 		text = json.dumps(found["known-cves"])
 		for cve in ("CVE-2099-10001", "CVE-2099-10002", "CVE-2099-10003"):
 			self.assertIn(cve, text)
@@ -97,6 +97,71 @@ class Runs(unittest.TestCase):
 		self.expect("fedora-blocked", False, known_cves="red")
 		found = self.expect("suse-blocked", False, known_cves="red")
 		self.assertEqual(found["known-cves"]["findings"][0]["items"], ["SUSE-SLE-2026-4001"])
+
+
+class WorkstationOrServer(unittest.TestCase):
+	def linux(self, chassis="", target="multi-user.target", release="ID=ubuntu\n"):
+		return system_access.role(system_access.SimSystem({"platform": "linux", "files": {"/etc/os-release": release, "/sys/class/dmi/id/chassis_type": chassis}, "commands": {"systemctl get-default": [0, target + "\n"]}}))
+
+	def testLinux(self):
+		self.assertEqual(self.linux("10\n"), "workstation")
+		self.assertEqual(self.linux("3\n", "graphical.target"), "workstation")
+		# a tower without a desktop, a rack server with one, a virtual machine, and nothing to go by
+		self.assertEqual(self.linux("3\n"), "server")
+		self.assertEqual(self.linux("23\n", "graphical.target"), "server")
+		self.assertEqual(self.linux("1\n", "graphical.target"), "server")
+		self.assertEqual(self.linux(), "server")
+		self.assertEqual(self.linux("10\n", release="VARIANT_ID=server\n"), "server")
+		self.assertEqual(self.linux(release='VARIANT_ID="workstation"\n'), "workstation")
+
+	def testWindows(self):
+		self.assertEqual(system_access.role(scenario("windows-pass")), "server")
+		system = scenario("windows-workstation-pass")
+		self.assertEqual(system_access.role(system), "workstation")
+		system = scenario("windows-workstation-pass")
+		del system.data["registry"][r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"]["InstallationType"]
+		self.assertEqual(system_access.role(system), "server")
+
+	def testCloudflareIsOnlyForServers(self):
+		# no answers at all: nobody is asked on a workstation
+		result = gates.run(gates.defaults(), scenario("windows-workstation-pass"), {})
+		self.assertTrue(result["passed"], result)
+		gate = byId(result)["cloudflare"]
+		self.assertEqual((gate["status"], gate["summary"]), ("na", "Not checked on a workstation."))
+		self.assertEqual(result["role"], "workstation")
+		self.assertIn("Windows 11", result["os"])
+		self.assertTrue(result["os"].endswith(", workstation"))
+		self.assertEqual(byId(gates.run(gates.defaults(), scenario("windows-pass"), {}))["cloudflare"]["status"], "red")
+
+	def testAGateCanBeForWorkstationsOnly(self):
+		settings = onlyGate("file", {"linuxPaths": ["/nope"], "windowsPaths": ["/nope"]}, role="workstation")
+		self.assertEqual(byId(gates.run(settings, scenario("windows-workstation-pass"), {}))["x"]["status"], "red")
+		# nothing left to check is not a pass
+		result = gates.run(settings, scenario("windows-pass"), {})
+		self.assertEqual((byId(result)["x"]["status"], result["passed"]), ("na", False))
+		with self.assertRaises(gates.SettingsError):
+			onlyGate("file", {}, role="laptop")
+
+	def testOlderSettingsAndRecordsStillWork(self):
+		raw = copy.deepcopy(gates.defaults())
+		for gate in raw["gates"]:
+			del gate["role"]
+		self.assertEqual({gate["role"] for gate in gates.cleanSettings(raw)["gates"]}, {"both"})
+		result = gates.run(gates.defaults(), scenario("windows-pass"), NOT_FACING)
+		self.assertEqual(history.cleanResult(result)["role"], "server")
+		del result["role"]
+		self.assertEqual(history.cleanResult(result)["role"], "")
+
+	def testZscaler(self):
+		system = scenario("windows-pass")
+		stopped = system.data["commands"]["sc query ZSATunnel"]
+		stopped[1] = stopped[1].replace("4  RUNNING", "1  STOPPED")
+		self.assertEqual(byId(gates.run(gates.defaults(), system, NOT_FACING))["zscaler"]["status"], "warning")
+		system = scenario("ubuntu-pass")
+		del system.data["commands"]["systemctl show -p LoadState -p ActiveState zstunnel"]
+		gate = byId(gates.run(gates.defaults(), system, NOT_FACING))["zscaler"]
+		self.assertEqual(gate["status"], "red")
+		self.assertNotIn("ZSATunnel in services.msc", json.dumps(gate))
 
 
 class NeverPassesUnchecked(unittest.TestCase):
@@ -249,7 +314,7 @@ class Settings(unittest.TestCase):
 			settings["gates"].pop()
 			gates.save(settings, path)
 			self.assertEqual(gates.load(path)[0], settings)
-			self.assertEqual(len(json.loads((Path(folder) / "gates.json.bak").read_text(encoding="utf-8"))["gates"]), 6)
+			self.assertEqual(len(json.loads((Path(folder) / "gates.json.bak").read_text(encoding="utf-8"))["gates"]), 7)
 
 	def testBadSettingsAreRefused(self):
 		good = gates.defaults()
@@ -451,7 +516,7 @@ class Certificates(unittest.TestCase):
 			data = certificate.build(result)
 		self.assertTrue(data.startswith(b"%PDF-") and data.endswith(b"%%EOF\n"))
 		joined = " ".join(texts)
-		for wanted in ("web01", "Windows Server 2022 Standard", "PASSED ALL 6 GATES", "Cribl agent wasn't found", "Example Line of Business App", "SIMULATION"):
+		for wanted in ("web01", "Windows Server 2022 Standard", "PASSED ALL 7 GATES", "Cribl agent wasn't found", "Example Line of Business App", "SIMULATION"):
 			self.assertIn(wanted, joined)
 
 	def testLongAndOddText(self):
@@ -810,10 +875,10 @@ class CommandLine(unittest.TestCase):
 			with tempfile.TemporaryDirectory() as folder:
 				done = subprocess.run([sys.executable, str(ROOT / "tools" / "readiness.py"), "--guide", "--no-save", "--settings", str(PLAIN), "--certificate", folder, "--simulate", str(SCENARIOS / (name + ".json"))], input=typed, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
 				return done, list(Path(folder).iterdir())
-		done, files = walk("amazon-blocked", "maybe\nno\n" + "\n" * 4 + "q\n")
+		done, files = walk("amazon-blocked", "maybe\nno\n" + "\n" * 5 + "q\n")
 		self.assertEqual((done.returncode, files), (1, []), done.stderr)
-		self.assertIn("1 of 4", done.stdout)
-		self.assertIn("4 of 4", done.stdout)
+		self.assertIn("1 of 5", done.stdout)
+		self.assertIn("5 of 5", done.stdout)
 		done, files = walk("debian-pass", "no\n")
 		self.assertEqual((done.returncode, len(files)), (0, 1), done.stderr)
 
@@ -948,12 +1013,12 @@ class Window(unittest.TestCase):
 			editor.select(len(editor.settings["gates"]) - 1)
 			self.assertTrue(editor.keep())
 			editor.remove()
-		editor.select(5)
+		editor.select(6)
 		editor.readers["severity"] = lambda: "red"
 		editor.save()
 		self.assertIsNone(w.editor)
 		saved = gates.load(self.path)[0]["gates"]
-		self.assertEqual((len(saved), saved[5]["severity"]), (6, "red"))
+		self.assertEqual((len(saved), saved[6]["severity"]), (7, "red"))
 
 
 if __name__ == "__main__":
