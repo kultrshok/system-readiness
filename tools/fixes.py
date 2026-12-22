@@ -23,7 +23,7 @@ def cleanLinks(links):
 
 FEED_STEPS = ([
 	"Press Update CVE list. It needs to reach nvd.nist.gov and www.cisa.gov, through the proxy if there is one.",
-	"No internet here? Update the list on another computer, copy its data/cve.db over and use Load CVE list from file.", AGAIN,
+	"No internet here? Update the list on another computer, copy its data/cve.db over and use Load CVE list.", AGAIN,
 ], [("NVD", "https://nvd.nist.gov/vuln/data-feeds")])
 
 

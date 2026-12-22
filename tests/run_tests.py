@@ -37,6 +37,7 @@ import system_access
 
 sys.path.insert(0, str(ROOT / "tests"))
 from network_tests import *
+from systems_tests import *
 
 SCENARIOS = ROOT / "tests" / "scenarios"
 PLAIN = ROOT / "tests" / "settings.ini"
@@ -979,6 +980,52 @@ class Window(unittest.TestCase):
 			self.assertTrue(told.called)
 		past.leave()
 		self.assertIsNone(w.editor)
+
+	def testOneScreenAtATime(self):
+		w = self.window
+		for name in ("dashboard", "past", "gates", "check", "gates", "past", "dashboard", "check"):
+			w.screens[name].invoke()
+			open = w.editor
+			# a second press mustn't put a second screen into the window
+			w.screens[name].invoke()
+			self.assertIs(w.editor, open)
+			self.root.update()
+			# the menu and one screen
+			self.assertEqual((w.open, len(self.root.pack_slaves())), (name, 2))
+			self.assertEqual([key for key, button in w.screens.items() if str(button["style"]).startswith("Open")], [name])
+		w.openEditor()
+		w.editor.add("question")
+		with mock.patch("tkinter.messagebox.askyesno", return_value=False):
+			w.openPast()
+		self.assertEqual(w.open, "gates")
+		with mock.patch("tkinter.messagebox.askyesno", return_value=True):
+			w.openPast()
+		self.assertEqual(w.open, "past")
+
+	def testSmallestWindowShowsEveryButton(self):
+		w = self.window
+		self.root.geometry("%dx%d" % self.root.minsize())
+		self.root.deiconify()
+		self.root.update()
+		for button in w.feedButtons + [w.runButton, w.saveButton] + list(w.screens.values()):
+			self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth(), button.cget("text"))
+		# the list has the fullest row of buttons
+		w.openSystems()
+		w.editor.showList({})
+		w.editor.allButton.pack(side="left")
+		self.root.update()
+		for button in (w.editor.allButton, w.editor.blockButton, w.editor.removeButton):
+			self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth(), button.cget("text"))
+
+	def testConnectWithoutAnAddressSaysSo(self):
+		w = self.window
+		w.askSystem()
+		box, fields, go = w.form
+		go()
+		self.assertTrue(box.winfo_exists())
+		texts = [str(child.cget("text")) for child in box.winfo_children()[0].winfo_children() if child.winfo_class() == "TLabel"]
+		self.assertIn("Fill in the host name or IP address first.", texts)
+		box.destroy()
 
 	def testHoverHelp(self):
 		import widgets

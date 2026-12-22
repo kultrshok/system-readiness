@@ -25,6 +25,7 @@ import certificate
 import crash_log
 import azure
 import cve_feed
+import dashboard
 import fixes
 import gates
 import fleet
@@ -34,6 +35,7 @@ import outputs
 import platforms
 import remote
 import system_access
+import systems
 
 APP = "SystemReadiness"
 MARKS = {gates.PASS: "PASS", gates.WARNING: "WARNING", gates.RED: "BLOCKED", gates.NA: "N/A"}
@@ -126,9 +128,12 @@ def show(result):
 	print("\n" + ("PASSED" if result["passed"] else "BLOCKED: no certificate"))
 
 
-def remember(result, args):
+def remember(result, args, system):
 	if args.no_save:
 		return
+	trouble = systems.quietly(systems.remember, args.ini, result, systems.addressOf(system, result))
+	if trouble:
+		print(trouble, file=sys.stderr)
 	try:
 		paths, trouble = outputs.deliver(args.ini, result)
 		for path in paths:
@@ -183,7 +188,7 @@ def guide(args, settings, system):
 		print()
 		for gate in result["gates"]:
 			say("  %-8s %s" % (MARKS[gate["status"]], gate["name"]))
-		remember(result, args)
+		remember(result, args, system)
 		order = [g for g in result["gates"] if g["status"] == gates.RED] + [g for g in result["gates"] if g["status"] == gates.WARNING]
 		if result["passed"]:
 			say("\nIt passes. Nice work.")
@@ -216,6 +221,8 @@ def terminal(args):
 		return 0
 	if args.collect:
 		return overview(args)
+	if args.systems or args.export or args.add_reports or args.forget:
+		return listSystems(args)
 	if args.open:
 		result, pdf = history.decode(history.read(args.open))
 		if args.json:
@@ -233,11 +240,23 @@ def terminal(args):
 	secrets = network.Secrets(askSecret(args))
 	if args.devices and not args.device:
 		return several(args, settings, secrets)
-	system = loadScenario(args.simulate) if args.simulate else oneDevice(args, secrets) if args.device or args.azure else remote.open(args.remote, args.user) if args.remote else system_access.RealSystem()
+	try:
+		system = loadScenario(args.simulate) if args.simulate else oneDevice(args, secrets) if args.device or args.azure else remote.open(args.remote, args.user) if args.remote else system_access.RealSystem()
+	except remote.ConnectError as error:
+		place = args.device or args.azure or args.remote
+		missed(args, [(place, args.azure if args.azure and not args.device else place, str(error))])
+		raise
 	try:
 		return guide(args, settings, system) if args.guide else script(args, settings, system)
 	finally:
 		system.close()
+
+
+def missed(args, those, listed=False):
+	"""Systems that couldn't be reached count in the list too."""
+	trouble = "" if args.no_save else systems.quietly(systems.rememberMissed, args.ini, those, listed)
+	if trouble:
+		print(trouble, file=sys.stderr)
 
 
 def askSecret(args):
@@ -276,6 +295,7 @@ def several(args, settings, secrets):
 		except (remote.ConnectError, system_access.ConnectionLost) as error:
 			crash_log.record("%s couldn't be checked" % entry["name"], error)
 			trouble.append({"system": entry["name"], "error": str(error)})
+			missed(args, [(entry["name"], entry["host"] or entry["azure"], str(error))], listed=True)
 			tell(args, "%-8s %s: %s" % ("NO CHECK", entry["name"], str(error).split("\n")[0]))
 			continue
 		finally:
@@ -283,7 +303,7 @@ def several(args, settings, secrets):
 				system.close()
 		results.append(result)
 		tell(args, "%-8s %s, %s%s" % ("PASSED" if result["passed"] else "BLOCKED", result["system"], result["os"], "" if result["passed"] else ": " + ", ".join(outputs.forPrograms(result)["blocked"])))
-		remember(result, args)
+		remember(result, args, system)
 		if args.certificate and result["passed"]:
 			try:
 				tell(args, "Certificate: %s" % saveInto(result, args.certificate, args.force))
@@ -335,7 +355,7 @@ def script(args, settings, system):
 		writeJson(args, outputs.forPrograms(result))
 	if args.json != "-":
 		show(result)
-	remember(result, args)
+	remember(result, args, system)
 	if args.certificate and result["passed"]:
 		tell(args, "Certificate: %s" % saveInto(result, args.certificate, args.force))
 	return 0 if result["passed"] else 1
@@ -359,6 +379,7 @@ def scheduled(args):
 		outputs.deliverWaiting(ini)
 		paths, trouble = outputs.deliver(ini, result)
 		outputs.rememberLast(result, paths)
+		remembered = systems.quietly(systems.remember, ini, result)
 	except Exception as error:
 		# whoever collects the results has to see that this one failed
 		outputs.rememberTrouble(str(error) if isinstance(error, gates.SettingsError) else crash_log.explain(error))
@@ -368,6 +389,8 @@ def scheduled(args):
 	tell(args, "%s: %s" % (result["system"], "passed" if result["passed"] else "blocked by " + ", ".join(outputs.forPrograms(result)["blocked"])))
 	for path in paths:
 		tell(args, "Saved: %s" % path)
+	if remembered:
+		print(remembered, file=sys.stderr)
 	if trouble:
 		print(trouble + " The report waits on this system and goes out with the next run.", file=sys.stderr)
 	return 0 if result["passed"] else 1
@@ -385,6 +408,30 @@ def overview(args):
 	return 0 if rows and all(row["state"] == "passed" for row in rows) else 1
 
 
+def listSystems(args):
+	"""The list of every system checked so far: add reports to it, take one off, write the reports, show it."""
+	if args.add_reports:
+		added, unreadable = systems.addReports(args.ini, args.add_reports)
+		tell(args, "%s added to the list" % gates.plural(added, "report"))
+		if unreadable:
+			print("%s couldn't be read, see the error log" % gates.plural(unreadable, "file"), file=sys.stderr)
+	if args.forget:
+		systems.forget(args.ini, args.forget)
+		tell(args, "%s is off the list. Its saved checks are still there." % args.forget)
+	rows = systems.listAll(args.ini, args.max_age)
+	if args.export:
+		for path in dashboard.export(rows, args.export, args.force):
+			tell(args, "Saved: %s" % path)
+	if args.json:
+		writeJson(args, {"format": "system-readiness-systems", "version": 1, "systems": [systems.forPrograms(row) for row in rows]})
+	if args.systems:
+		for row in rows:
+			whole = systems.forPrograms(row)
+			tell(args, "%-21s %-10s %s%s%s" % (systems.WORDS[row["state"]], whole["checked"][:10] or "never", row["system"], " (%s)" % row["address"] if row["address"] else "", ": " + whole["blocked"] if whole["blocked"] else ""))
+	tell(args, systems.summary(rows))
+	return 0 if rows and all(row["state"] in (systems.PASSED, systems.WARNINGS) and not row["old"] for row in rows) else 1
+
+
 def parse():
 	parser = argparse.ArgumentParser(prog="readiness", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 	parser.add_argument("--cli", action="store_true", help="run in the terminal, for servers without a screen")
@@ -399,8 +446,12 @@ def parse():
 	parser.add_argument("--now", action="store_true", help="with --scheduled: don't wait and don't skip")
 	parser.add_argument("--collect", metavar="FOLDER", help="make one overview (CSV and web page) of every report in a folder, then stop")
 	parser.add_argument("--to", metavar="FOLDER", help="with --collect: where the overview goes")
-	parser.add_argument("--max-age", type=int, default=0, metavar="DAYS", help="with --collect: call a report old after this many days")
+	parser.add_argument("--max-age", type=int, default=0, metavar="DAYS", help="with --collect, --systems or --export: call a report old after this many days")
 	parser.add_argument("--expected", metavar="FILE", help="with --collect: a list of system names, one per line. The ones without a report show up as such")
+	parser.add_argument("--systems", action="store_true", help="show every system this tool has checked, with its newest result, then stop")
+	parser.add_argument("--export", metavar="FOLDER", help="write the dashboard page, systems.csv, findings.csv and systems.md to a folder, then stop")
+	parser.add_argument("--add-reports", metavar="FOLDER", help="add every saved check in a folder to the list of systems, for example the reports from Group Policy")
+	parser.add_argument("--forget", metavar="NAME", help="take one system off the list, by its name or address")
 	parser.add_argument("--force", action="store_true", help="replace files that already exist")
 	parser.add_argument("--config", metavar="FILE", help="use this settings file instead of gates.json")
 	parser.add_argument("--simulate", metavar="FILE", help="check a made-up system from a scenario file instead of this one")
@@ -438,7 +489,7 @@ def main():
 		if stream is not None:
 			# a program name in another alphabet mustn't stop a run whose output goes to a file
 			stream.reconfigure(errors="replace") if stream.isatty() else stream.reconfigure(encoding="utf-8", errors="replace")
-	busy = args.cli or args.guide or args.open or args.update_cves or args.import_cves or args.scheduled or args.collect or args.json == "-" or args.device or args.devices or args.azure or args.find_azure
+	busy = args.cli or args.guide or args.open or args.update_cves or args.import_cves or args.scheduled or args.collect or args.systems or args.export or args.add_reports or args.forget or args.json == "-" or args.device or args.devices or args.azure or args.find_azure
 	try:
 		args.ini = outputs.load(args.settings)
 		if args.ini["log_folder"]:

@@ -71,7 +71,17 @@ PowerShell remoting was never tried against a second Windows computer. SSH was t
 - [ ] `--collect` with `--expected` lists a computer that never reported.
 - [ ] CrowdStrike Fusion: the checklist in `foundry/README.md`.
 
-## 8. Network devices
+## 8. The dashboard
+
+- [ ] Check two or three systems. All of them are on the dashboard, with the right result.
+- [ ] Switch one off and check it again: it says "Couldn't be checked", not passed.
+- [ ] Import reports with your old `history` folder: the numbers fit what you know.
+- [ ] Set `systems_folder` to a share and check from two computers. Both see the same list, and people who shouldn't see it can't open the folder.
+- [ ] Put a few systems in a block, then click that block.
+- [ ] Export reports. `dashboard.html` opens in your browser, and your other tools read the CSV and Markdown files.
+- [ ] With hundreds of systems on a share: note how long the dashboard takes to open.
+
+## 9. Network devices
 
 Every make was built from the maker's documentation and made-up answers. None was ever a real device. SSH was tried against a real SSH server with a made-up switch behind it, SNMP against a real SNMP agent, the APIs against a small web server. Start with a lab device and an account that can only look.
 
@@ -103,7 +113,7 @@ For each make you have:
 - [ ] Compare Known CVEs for two devices with the maker's own page. The CVE list can lag behind it.
 - [ ] `--devices devices.ini` with one device switched off: the rest is checked, that one is named, exit code 2.
 
-## 9. Azure
+## 10. Azure
 
 Built from Microsoft's documentation and made-up answers, never tried in a subscription.
 
@@ -115,13 +125,13 @@ Built from Microsoft's documentation and made-up answers, never tried in a subsc
 - [ ] Azure Firewall, VPN gateway and Application Gateway: logs and protection match the portal.
 - [ ] Take the Reader role away from the network's resource group: the gates turn red, not green.
 
-## 10. Cloudflare
+## 11. Cloudflare
 
 - [ ] A public host name behind Cloudflare is confirmed.
 - [ ] A name that points straight at a server is red.
 - [ ] A system with a Cloudflare tunnel is confirmed without a host name.
 
-## 11. Known CVEs
+## 12. Known CVEs
 
 - [ ] Read the "not in the CVE list" warning on an everyday computer. For programs you use everywhere, add a line to `tools/software_map.json`.
 - [ ] Compare one machine with your vulnerability scanner. Differences are worth a look on both sides.

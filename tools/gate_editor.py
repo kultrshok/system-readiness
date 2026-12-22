@@ -8,7 +8,7 @@ import crash_log
 import gates
 import network_gates
 import platforms
-from widgets import CARD, INK, LINE, NAVY, Scroller, Tip, face, follow
+from widgets import CARD, GRAY, INK, LINE, Scroller, Tip, follow
 
 SEVERITY = {gates.RED: "Red: blocks the certificate", gates.WARNING: "Warning: printed on the certificate"}
 FINE = {gates.RED: "Red", gates.WARNING: "Warning", gates.NOTE: "Note only"}
@@ -78,12 +78,11 @@ class Editor:
 		self.index = None
 		self.readers = {}
 		self.frame = ttk.Frame(root)
-		head = tk.Frame(self.frame, background=NAVY)
-		head.pack(fill="x")
-		tk.Label(head, text=TITLE, background=NAVY, foreground="#FFFFFF", font=face(15, "bold")).pack(side="left", padx=20, pady=14)
-		ttk.Button(head, text="Close", command=self.leave).pack(side="right", padx=(8, 20))
-		ttk.Button(head, text="Save", style="Light.TButton", command=self.save).pack(side="right")
-		ttk.Label(self.frame, text="Changes are saved to %s" % path, style="Page.TLabel", padding=(20, 8)).pack(anchor="w")
+		bar = ttk.Frame(self.frame, padding=(20, 14, 20, 10))
+		bar.pack(fill="x")
+		ttk.Button(bar, text="Save changes", style="Main.TButton", command=self.save).pack(side="left")
+		ttk.Button(bar, text="Cancel", command=self.leave).pack(side="left", padx=8)
+		ttk.Label(bar, text="Changes are saved to %s" % path, style="Page.TLabel").pack(side="left", padx=8)
 		body = ttk.Frame(self.frame, padding=(20, 0, 6, 12))
 		body.pack(fill="both", expand=True)
 		left = ttk.Frame(body)
@@ -132,6 +131,7 @@ class Editor:
 		for gate in self.settings["gates"]:
 			state = "off" if not gate["enabled"] else gate["severity"]
 			self.list.insert("end", " %s  (%s)" % (gate["name"], state))
+			self.list.itemconfigure("end", foreground=GRAY if state == "off" else INK)
 
 	def select(self, index):
 		"""Show another gate. The fields of the one before are read first by the caller."""
@@ -183,7 +183,7 @@ class Editor:
 		self.select(len(self.settings["gates"]) - 1)
 
 	def standard(self):
-		if messagebox.askyesno(TITLE, "Replace this list with the standard gates? Nothing is saved until you press Save.", parent=self.root):
+		if messagebox.askyesno(TITLE, "Replace this list with the standard gates? Nothing is saved until you press Save changes.", parent=self.root):
 			self.settings = gates.defaults()
 			self.fill()
 			self.select(0)

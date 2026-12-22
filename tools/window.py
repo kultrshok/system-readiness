@@ -21,7 +21,9 @@ import past_checks
 import platforms
 import remote
 import system_access
-from widgets import CARD, INK, LINE, NAVY, PAGE, Card, Scroller, Tip, YesNo, follow, styles
+import systems
+import systems_window
+from widgets import CARD, INK, LINE, NAV, NAVY, PAGE, Card, Scroller, Tip, YesNo, follow, scale, styles
 
 TITLE = "System Readiness"
 COMPUTER, FIND, FROM_AZURE = "Computer: Windows or Linux", "Network device: find out which", "Azure resource only"
@@ -42,17 +44,43 @@ class Window:
 		self.info = system_access.facts(system)
 		root.title(TITLE + (" (SIMULATION)" if system.simulated else ""))
 		root.configure(background=PAGE)
-		root.minsize(760, 560)
-		root.geometry("980x%d" % min(820, root.winfo_screenheight() - 90))
+		large = scale(root)
+		root.geometry("%dx%d" % (min(int(1060 * large), root.winfo_screenwidth() - 40), min(int(840 * large), root.winfo_screenheight() - 90)))
+		root.minsize(min(int(940 * large), root.winfo_screenwidth() - 40), 560)
 		root.protocol("WM_DELETE_WINDOW", self.close)
 		for name in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
 			root.bind_all(name, self.wheel)
 		self.main = None
-		self.editor = None
+		self.editor, self.open = None, "check"
+		self.buildMenu()
 		self.rebuild()
 		self.poll()
 		if args.remote:
 			self.connect(args.remote, args.user)
+
+	def buildMenu(self):
+		"""The screens, always in the same place. One click leads from any of them to any other."""
+		bar = tk.Frame(self.root, background=NAV)
+		bar.pack(fill="x")
+		self.screens = {}
+		for name, text, command, tip in (
+			("check", "Check a system", self.backToCheck, "Check this computer or another system."),
+			("dashboard", "Dashboard", self.openSystems, "Every system you've checked, in charts: what's ready, what isn't, and where."),
+			("past", "Past checks", self.openPast, "Every run is saved. Go back to any machine's checks and certificate here."),
+			("gates", "Edit gates", self.openEditor, "Add or remove gates, turn them off, and pick which ones block the certificate and which ones only warn."),
+		):
+			button = self.screens[name] = ttk.Button(bar, text=text, command=command)
+			button.pack(side="left", padx=(12 if name == "check" else 0, 0), pady=(6, 0))
+			Tip(button, tip)
+		guide = ttk.Button(bar, text="Guide", style="Nav.TButton", command=self.openGuide)
+		guide.pack(side="right", padx=(0, 12), pady=(6, 0))
+		Tip(guide, "Opens the PDF guide: how to use this tool, what it checks and how it works.")
+		self.mark("check")
+
+	def mark(self, name):
+		self.open = name
+		for key, button in self.screens.items():
+			button.configure(style="Open.Nav.TButton" if key == name else "Nav.TButton")
 
 	def rebuild(self):
 		"""Draw the main screen, again when another system is chosen: its name, questions and buttons can all differ."""
@@ -87,17 +115,8 @@ class Window:
 		self.runButton.pack(side="left")
 		self.saveButton = ttk.Button(bar, text="Save certificate", command=self.saveCertificate, state="disabled")
 		self.saveButton.pack(side="left", padx=8)
-		self.pastButton = ttk.Button(bar, text="Past checks", command=self.openPast)
-		self.pastButton.pack(side="left")
 		Tip(self.runButton, "Checks this system against every gate below. It only looks. Nothing gets installed or changed.")
 		self.saveTip = Tip(self.saveButton, "")
-		Tip(self.pastButton, "Every run is saved on this computer. Go back to any machine's checks and certificate here.")
-		self.editButton = ttk.Button(bar, text="Edit gates", command=self.openEditor)
-		self.editButton.pack(side="right")
-		Tip(self.editButton, "Add or remove gates, turn them off, and pick which ones block the certificate and which ones only warn.")
-		guide = ttk.Button(bar, text="Guide", command=self.openGuide)
-		guide.pack(side="right", padx=(0, 8))
-		Tip(guide, "Opens the PDF guide: how to use this tool, what it checks and how it works.")
 		self.feedButtons = []
 		if self.system.windows or self.system.network:
 			for text, command, tip in (
@@ -105,7 +124,7 @@ class Window:
 				("Update CVE list", self.updateFeed, "Downloads the newest CVEs from nvd.nist.gov and www.cisa.gov. Run checks does this by itself when the list is over a day old."),
 			):
 				button = ttk.Button(bar, text=text, command=command)
-				button.pack(side="right", padx=(0, 8))
+				button.pack(side="right", padx=(8, 0))
 				Tip(button, tip)
 				self.feedButtons.append(button)
 		state = ttk.Frame(self.main, padding=(20, 0))
@@ -121,6 +140,9 @@ class Window:
 		self.cards.pack(fill="x", padx=(0, 12))
 
 	def wheel(self, event):
+		if isinstance(event.widget, (tk.Listbox, tk.Text, ttk.Treeview)):
+			# lists scroll by themselves, and the page beside them stays where it is
+			return
 		target = self.editor.scroll if self.editor else self.scroll
 		target.wheel(event)
 
@@ -186,7 +208,7 @@ class Window:
 				item.pack_forget()
 			for key in ["kind"] + (["azure"] if kind == "azure" else ["host", "user"] if kind is None else ["host", "way", "user", "azure"]):
 				places[key].pack(fill="x")
-			about.configure(text={
+			about.configure(foreground="", text={
 				None: "Linux systems are reached over SSH, Windows systems over PowerShell remoting. Use an account that's an admin there to see everything.",
 				"azure": "Azure is asked with your az login sign-in or an app registration. The Reader role is enough.",
 			}.get(kind, "An account that may only look is enough, as long as it can see the whole configuration. Keys and API passwords are asked when you connect."))
@@ -197,6 +219,8 @@ class Window:
 			kind = kinds[fields["kind"].get()]
 			host, user, place = (fields[key].get().strip() for key in ("host", "user", "azure"))
 			if not (place if kind == "azure" else host):
+				about.configure(text="Fill in the Azure resource ID first." if kind == "azure" else "Fill in the host name or IP address first.", foreground="#B91C1C")
+				fields["azure" if kind == "azure" else "host"].focus_set()
 				return
 			if kind is None:
 				box.destroy()
@@ -227,9 +251,20 @@ class Window:
 		fields["host"].focus_set()
 		self.form = box, fields, go
 
+	def reach(self, name, address, opener):
+		"""Open a connection. A system on the list that can't be reached any more gets a note there."""
+		try:
+			return opener()
+		except device_api.UnknownCertificate:
+			# the person is asked about it next
+			raise
+		except remote.ConnectError as error:
+			systems.quietly(systems.rememberMissed, self.args.ini, [(name, address, str(error))])
+			raise
+
 	def connect(self, host, user):
 		def job(say):
-			system = remote.open(host, user, window=True)
+			system = self.reach(host, host, lambda: remote.open(host, user, window=True))
 			return system, system_access.facts(system)
 		self.work("Connecting to %s. If it needs a password, a sign-in window opens." % host, job, lambda found: self.use(*found))
 
@@ -247,7 +282,7 @@ class Window:
 		self.lastEntry = entry
 
 		def job(say):
-			system = network.open(entry, self.secrets, window=True)
+			system = self.reach(entry["name"], entry["host"] or entry["azure"], lambda: network.open(entry, self.secrets, window=True))
 			return system, system_access.facts(system)
 		self.work("Connecting to %s. If it needs a password, a sign-in window opens." % entry["name"], job, lambda found: self.use(*found))
 
@@ -357,9 +392,9 @@ class Window:
 		self.saveTip.text = (
 			"Saves a PDF with everything that's blocked, why it matters and how to fix it." if failed else
 			"Saves the passing certificate as a PDF." if passed else "Comes alive after a run: the certificate if this system passes, a fix list if it doesn't.")
-		self.pastButton.configure(state="disabled" if self.busy else "normal")
+		for button in self.screens.values():
+			button.configure(state="disabled" if self.busy else "normal")
 		self.otherButton.configure(state="disabled" if self.busy else "normal")
-		self.editButton.configure(state="disabled" if self.busy else "normal")
 		for button in self.feedButtons:
 			button.configure(state="disabled" if self.busy or self.system.simulated else "normal")
 		if not self.busy:
@@ -501,6 +536,7 @@ class Window:
 		except OSError as error:
 			crash_log.record("The run couldn't be saved to the history", error)
 			saved = "This run couldn't be saved under Past checks: the folder is read-only."
+		saved = systems.quietly(systems.remember, self.args.ini, result, systems.addressOf(self.system, result)) or saved
 		count = len(gates.warnings(result))
 		if result["passed"]:
 			self.verdict.configure(text="Passed" + (", " + gates.plural(count, "warning") if count else ""), background="#15803D")
@@ -544,8 +580,19 @@ class Window:
 		self.forget()
 
 	# ------------------------------------------------------------ settings screen
+	def show(self, name, make):
+		"""Swap the open screen for another one. Never two at the same time."""
+		if self.busy or self.open == name or self.editor and not self.editor.mayLeave():
+			return
+		if self.editor:
+			self.editor.frame.destroy()
+		self.main.pack_forget()
+		self.editor = make()
+		self.editor.frame.pack(fill="both", expand=True)
+		self.mark(name)
+
 	def openEditor(self):
-		if self.busy:
+		if self.busy or self.open == "gates":
 			return
 		settings = self.settings
 		if settings is None:
@@ -553,21 +600,23 @@ class Window:
 				return
 			settings = gates.defaults()
 		path = self.path or (Path(self.args.config) if self.args.config else gates.settingsPath())
-		self.main.pack_forget()
-		self.editor = gate_editor.Editor(self.root, settings, path, self.closeEditor)
-		self.editor.frame.pack(fill="both", expand=True)
+		self.show("gates", lambda: gate_editor.Editor(self.root, settings, path, self.closeEditor))
 
 	def openPast(self):
-		if self.busy:
-			return
-		self.main.pack_forget()
-		self.editor = past_checks.PastChecks(self.root, self.closeEditor)
-		self.editor.frame.pack(fill="both", expand=True)
+		self.show("past", lambda: past_checks.PastChecks(self.root, self.closeEditor))
+
+	def openSystems(self):
+		self.show("dashboard", lambda: systems_window.Systems(self.root, self.args.ini, self.closeEditor))
+
+	def backToCheck(self):
+		if self.editor and self.editor.mayLeave():
+			self.closeEditor(False)
 
 	def closeEditor(self, saved):
 		self.editor.frame.destroy()
 		self.editor = None
 		self.main.pack(fill="both", expand=True)
+		self.mark("check")
 		if saved:
 			self.readSettings()
 

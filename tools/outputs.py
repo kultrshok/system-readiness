@@ -8,6 +8,7 @@ import configparser
 import csv
 import fnmatch
 import io
+import ipaddress
 import json
 import os
 import re
@@ -22,8 +23,8 @@ import history
 FORMAT = "system-readiness-result"
 FORMAT_VERSION = 1
 FORMATS = {"base64": ".txt", "json": ".json", "csv": ".csv", "certificate": ".pdf", "fixlist": ".pdf"}
-KNOWN = {"output": {"folder", "formats", "name", "local_copy", "log_folder"}, "run": {"gates", "cve_list", "download_cves", "max_delay_minutes", "min_hours_between"}}
-STANDARD = {"folder": "", "formats": ["base64"], "name": "{system}-{date}-{time}", "local_copy": False, "log_folder": "", "gates": "", "cve_list": "", "download_cves": True, "max_delay_minutes": 0, "min_hours_between": 0, "answers": []}
+KNOWN = {"output": {"folder", "formats", "name", "local_copy", "log_folder", "keep_systems", "systems_folder"}, "run": {"gates", "cve_list", "download_cves", "max_delay_minutes", "min_hours_between"}}
+STANDARD = {"folder": "", "formats": ["base64"], "name": "{system}-{date}-{time}", "local_copy": False, "log_folder": "", "keep_systems": True, "systems_folder": "", "gates": "", "cve_list": "", "download_cves": True, "max_delay_minutes": 0, "min_hours_between": 0, "answers": [], "blocks": []}
 MAX_FILE = 1_000_000
 MAX_FIX = 6000
 
@@ -35,7 +36,7 @@ def settingsPath():
 
 def load(path=None):
 	"""The settings as a dict. A typing error stops the run: a report that silently goes nowhere is worse."""
-	settings = dict(STANDARD, answers=[])
+	settings = dict(STANDARD, answers=[], blocks=[])
 	path = Path(path) if path else settingsPath()
 	if path is None:
 		return settings
@@ -57,15 +58,28 @@ def load(path=None):
 			if rows:
 				settings["answers"].append((section[8:].strip() or "*", {key.strip(): value.strip() for key, value in rows.items()}))
 			continue
+		if section == "blocks":
+			for name, value in rows.items():
+				patterns = [part.strip() for part in value.split(",") if part.strip()]
+				try:
+					for part in patterns:
+						if "/" in part:
+							ipaddress.ip_network(part, strict=False)
+					if not patterns:
+						raise ValueError("empty")
+				except ValueError as error:
+					raise bad("block " + name, "names such as web* or networks such as 10.1.0.0/16, with commas between") from error
+				settings["blocks"].append((name.strip()[:100], patterns))
+			continue
 		if section not in KNOWN:
-			raise gates.SettingsError("%s: there's no section [%s]. Known: output, run, answers." % (path, section))
+			raise gates.SettingsError("%s: there's no section [%s]. Known: output, run, answers, blocks." % (path, section))
 		for key, value in rows.items():
 			value = value.strip()
 			if key not in KNOWN[section]:
 				raise gates.SettingsError("%s: [%s] has no setting called %s. Known: %s." % (path, section, key, ", ".join(sorted(KNOWN[section]))))
-			if key in ("folder", "log_folder", "gates", "cve_list"):
+			if key in ("folder", "log_folder", "systems_folder", "gates", "cve_list"):
 				settings[key] = os.path.expandvars(value)
-			elif key in ("local_copy", "download_cves"):
+			elif key in ("local_copy", "download_cves", "keep_systems"):
 				if value.lower() not in ("yes", "no"):
 					raise bad(key, "yes or no")
 				settings[key] = value.lower() == "yes"
