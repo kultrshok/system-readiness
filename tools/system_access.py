@@ -44,6 +44,8 @@ class RealSystem:
 	simulated = False
 	# how a system elsewhere is reached, empty for this computer
 	via = ""
+	# a network device or cloud appliance, see network.py. It has its own gates
+	network = False
 	# workstation or server, see role()
 	role = None
 
@@ -356,6 +358,8 @@ def role(system):
 
 
 def facts(system):
+	if system.network:
+		return system.facts()
 	result = windowsFacts(system) if system.windows else linuxFacts(system)
 	result["hostname"] = system.hostname()
 	detail = "build " + result["version"] if system.windows else "kernel " + result["kernel"] if result["kernel"] else ""

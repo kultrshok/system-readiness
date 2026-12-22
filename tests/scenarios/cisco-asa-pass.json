@@ -1,0 +1,411 @@
+{
+	"platform": "network",
+	"hostname": "fw-asa01",
+	"kind": "cisco-asa",
+	"now": "2026-12-20T10:00:00+00:00",
+	"cveDate": "2026-12-19T00:00:00+00:00",
+	"cveRecords": [
+		{
+			"id": "CVE-2025-90001",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 9.8
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.1:*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.3:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90001",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			],
+			"exploited": true
+		},
+		{
+			"id": "CVE-2025-90002",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 7.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.3:*:*:*:*:*:*:*"
+								}
+							]
+						},
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": false,
+									"criteria": "cpe:2.3:h:cisco:catalyst_9800-40:-:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90002",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90003",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 6.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:nx-os:9.3\\(5\\):*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xr:7.3.1:*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:adaptive_security_appliance_software:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "9.16",
+									"versionEndExcluding": "9.16.4.57"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios:15.2\\(4\\)e:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90003",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90004",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 7.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:juniper:junos:21.4:r3-s4:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:juniper:junos:*:*:*:*:*:*:*:*",
+									"versionEndExcluding": "21.2"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90004",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90005",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 8.8
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "7.2.0",
+									"versionEndExcluding": "7.2.9"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90005",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90006",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 9.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "10.2.0",
+									"versionEndExcluding": "10.2.11"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:10.2.11:-:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:10.2.11:h1:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90006",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90007",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 5.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:arista:eos:*:*:*:*:*:*:*:*",
+									"versionEndExcluding": "4.28.0"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:hpe:arubaos-cx:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "10.13.0000",
+									"versionEndExcluding": "10.13.1000"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90007",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2021-90008",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 5.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:checkpoint:gaia_os:r81.20:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2021-90008",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90009",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 8.1
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:a:f5:big-ip_local_traffic_manager:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "17.1.0",
+									"versionEndExcluding": "17.1.2"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90009",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		}
+	],
+	"commands": {
+		"show version": "Cisco Adaptive Security Appliance Software Version 9.16(4)67\nSSP Operating System Version 2.10(1.1603)\n\nfw-asa01 up 120 days 4 hours\nfailover cluster up 200 days 2 hours\n\nHardware:   FPR-2110, 6588 MB RAM, CPU MIPS 1200 MHz, 1 CPU (6 cores)\nSerial Number: JAD00000001",
+		"show ntp status": "Clock is synchronized, stratum 3, reference is 192.0.2.123\nnominal freq is 99.9984 Hz",
+		"show running-config": ": Saved\n\n:\n: Serial Number: JAD00000001\nASA Version 9.16(4)67\n!\nhostname fw-asa01\ninterface Management1/1\n nameif management\nlogging enable\nlogging trap informational\nlogging host management 192.0.2.50\naaa-server CENTRAL protocol tacacs+\naaa authentication ssh console CENTRAL LOCAL\naaa authentication http console CENTRAL LOCAL\nhttp server enable\nssh 192.0.2.0 255.255.255.0 management\ntelnet timeout 5\nsnmp-server group MONITOR v3 priv\nCryptochecksum:0123456789abcdef0123456789abcdef\n: end",
+		"show startup-config": ": Saved\n: Written by admin at 10:00:00.000 UTC Fri Dec 18 2026\nASA Version 9.16(4)67\n!\nhostname fw-asa01\nlogging enable\nCryptochecksum:0123456789abcdef0123456789abcdef",
+		"show cpu usage": "CPU utilization for 5 seconds = 6%; 1 minute: 5%; 5 minutes: 5%",
+		"show environment": "Cooling Fans:\n-----------------------------------\n    Chassis Fans:\n    Cooling Fan 1: 5888 RPM - OK\nPower Supplies:\n    Left Slot (PS0): Present, OK\nTemperature:\n    Ambient 1: 28.0 C - OK (Chassis Ambient)",
+		"show failover": "Failover On\nFailover unit Primary\nFailover LAN Interface: folink Ethernet1/12 (up)\n        This host: Primary - Active\n                Active time: 10368000 (sec)\n        Other host: Secondary - Standby Ready\n                Active time: 0 (sec)",
+		"show interface ip brief": "Interface                  IP-Address      OK? Method Status                Protocol\nManagement1/1              192.0.2.10      YES CONFIG up                    up\nEthernet1/1                198.51.100.2    YES CONFIG up                    up"
+	},
+	"entry": {
+		"host": "192.0.2.10",
+		"kind": "cisco-asa",
+		"via": "ssh"
+	}
+}

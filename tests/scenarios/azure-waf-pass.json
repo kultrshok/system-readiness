@@ -1,0 +1,1166 @@
+{
+	"platform": "network",
+	"hostname": "web",
+	"kind": "other",
+	"now": "2026-12-20T10:00:00+00:00",
+	"cveDate": "2026-12-19T00:00:00+00:00",
+	"cveRecords": [
+		{
+			"id": "CVE-2025-90001",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 9.8
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.1:*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.3:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90001",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			],
+			"exploited": true
+		},
+		{
+			"id": "CVE-2025-90002",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 7.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.3:*:*:*:*:*:*:*"
+								}
+							]
+						},
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": false,
+									"criteria": "cpe:2.3:h:cisco:catalyst_9800-40:-:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90002",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90003",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 6.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:nx-os:9.3\\(5\\):*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xr:7.3.1:*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:adaptive_security_appliance_software:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "9.16",
+									"versionEndExcluding": "9.16.4.57"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios:15.2\\(4\\)e:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90003",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90004",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 7.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:juniper:junos:21.4:r3-s4:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:juniper:junos:*:*:*:*:*:*:*:*",
+									"versionEndExcluding": "21.2"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90004",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90005",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 8.8
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "7.2.0",
+									"versionEndExcluding": "7.2.9"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90005",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90006",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 9.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "10.2.0",
+									"versionEndExcluding": "10.2.11"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:10.2.11:-:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:10.2.11:h1:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90006",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90007",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 5.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:arista:eos:*:*:*:*:*:*:*:*",
+									"versionEndExcluding": "4.28.0"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:hpe:arubaos-cx:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "10.13.0000",
+									"versionEndExcluding": "10.13.1000"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90007",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2021-90008",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 5.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:checkpoint:gaia_os:r81.20:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2021-90008",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90009",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 8.1
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:a:f5:big-ip_local_traffic_manager:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "17.1.0",
+									"versionEndExcluding": "17.1.2"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90009",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		}
+	],
+	"entry": {
+		"azure": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/applicationGateways/web"
+	},
+	"azure": {
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az01": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az01",
+			"name": "fw-az01",
+			"zones": [
+				"1"
+			],
+			"plan": {
+				"publisher": "paloaltonetworks",
+				"product": "vmseries-flex",
+				"name": "byol"
+			},
+			"properties": {
+				"provisioningState": "Succeeded",
+				"storageProfile": {
+					"imageReference": {
+						"publisher": "paloaltonetworks",
+						"offer": "vmseries-flex"
+					}
+				},
+				"networkProfile": {
+					"networkInterfaces": [
+						{
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-mgmt"
+						},
+						{
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-inside"
+						}
+					]
+				}
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az02": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az02",
+			"name": "fw-az02",
+			"zones": [
+				"2"
+			],
+			"plan": {
+				"publisher": "paloaltonetworks",
+				"product": "vmseries-flex",
+				"name": "byol"
+			},
+			"properties": {
+				"provisioningState": "Succeeded",
+				"storageProfile": {
+					"imageReference": {
+						"publisher": "paloaltonetworks",
+						"offer": "vmseries-flex"
+					}
+				},
+				"networkProfile": {
+					"networkInterfaces": [
+						{
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-mgmt"
+						},
+						{
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-inside"
+						}
+					]
+				}
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az01",
+					"name": "fw-az01",
+					"zones": [
+						"1"
+					],
+					"plan": {
+						"publisher": "paloaltonetworks",
+						"product": "vmseries-flex",
+						"name": "byol"
+					},
+					"properties": {
+						"provisioningState": "Succeeded",
+						"storageProfile": {
+							"imageReference": {
+								"publisher": "paloaltonetworks",
+								"offer": "vmseries-flex"
+							}
+						},
+						"networkProfile": {
+							"networkInterfaces": [
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-mgmt"
+								},
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-inside"
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az02",
+					"name": "fw-az02",
+					"zones": [
+						"2"
+					],
+					"plan": {
+						"publisher": "paloaltonetworks",
+						"product": "vmseries-flex",
+						"name": "byol"
+					},
+					"properties": {
+						"provisioningState": "Succeeded",
+						"storageProfile": {
+							"imageReference": {
+								"publisher": "paloaltonetworks",
+								"offer": "vmseries-flex"
+							}
+						},
+						"networkProfile": {
+							"networkInterfaces": [
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-mgmt"
+								},
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-inside"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Compute/virtualMachines": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az01",
+					"name": "fw-az01",
+					"zones": [
+						"1"
+					],
+					"plan": {
+						"publisher": "paloaltonetworks",
+						"product": "vmseries-flex",
+						"name": "byol"
+					},
+					"properties": {
+						"provisioningState": "Succeeded",
+						"storageProfile": {
+							"imageReference": {
+								"publisher": "paloaltonetworks",
+								"offer": "vmseries-flex"
+							}
+						},
+						"networkProfile": {
+							"networkInterfaces": [
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-mgmt"
+								},
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-inside"
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az02",
+					"name": "fw-az02",
+					"zones": [
+						"2"
+					],
+					"plan": {
+						"publisher": "paloaltonetworks",
+						"product": "vmseries-flex",
+						"name": "byol"
+					},
+					"properties": {
+						"provisioningState": "Succeeded",
+						"storageProfile": {
+							"imageReference": {
+								"publisher": "paloaltonetworks",
+								"offer": "vmseries-flex"
+							}
+						},
+						"networkProfile": {
+							"networkInterfaces": [
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-mgmt"
+								},
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-inside"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az01/instanceView": {
+			"statuses": [
+				{
+					"code": "ProvisioningState/succeeded",
+					"displayStatus": "Provisioning succeeded"
+				},
+				{
+					"code": "PowerState/running",
+					"displayStatus": "VM running"
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az01/providers/Microsoft.ResourceHealth/availabilityStatuses/current": {
+			"properties": {
+				"availabilityState": "Available",
+				"summary": "There aren't any known Azure platform problems affecting this virtual machine."
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-mgmt": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-mgmt",
+			"name": "fw-az01-mgmt",
+			"properties": {
+				"primary": true,
+				"enableIPForwarding": false,
+				"ipConfigurations": [
+					{
+						"name": "one",
+						"properties": {
+							"privateIPAddress": "10.0.0.4",
+							"subnet": {
+								"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a"
+							},
+							"publicIPAddress": {
+								"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/publicIPAddresses/fw-az01-ip"
+							}
+						}
+					}
+				],
+				"networkSecurityGroup": {
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkSecurityGroups/mgmt"
+				}
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-inside": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-inside",
+			"name": "fw-az01-inside",
+			"properties": {
+				"primary": false,
+				"enableIPForwarding": true,
+				"ipConfigurations": [
+					{
+						"name": "one",
+						"properties": {
+							"privateIPAddress": "10.0.1.4",
+							"subnet": {
+								"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a"
+							},
+							"loadBalancerBackendAddressPools": [
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/loadBalancers/inside/backendAddressPools/nva"
+								}
+							]
+						}
+					}
+				]
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-mgmt": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-mgmt",
+			"name": "fw-az02-mgmt",
+			"properties": {
+				"primary": true,
+				"enableIPForwarding": false,
+				"ipConfigurations": [
+					{
+						"name": "one",
+						"properties": {
+							"privateIPAddress": "10.0.0.5",
+							"subnet": {
+								"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a"
+							}
+						}
+					}
+				],
+				"networkSecurityGroup": {
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkSecurityGroups/mgmt"
+				}
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-inside": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-inside",
+			"name": "fw-az02-inside",
+			"properties": {
+				"primary": false,
+				"enableIPForwarding": true,
+				"ipConfigurations": [
+					{
+						"name": "one",
+						"properties": {
+							"privateIPAddress": "10.0.1.5",
+							"subnet": {
+								"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a"
+							},
+							"loadBalancerBackendAddressPools": [
+								{
+									"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/loadBalancers/inside/backendAddressPools/nva"
+								}
+							]
+						}
+					}
+				]
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Network/networkInterfaces": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-mgmt",
+					"name": "fw-az01-mgmt",
+					"properties": {
+						"primary": true,
+						"enableIPForwarding": false,
+						"ipConfigurations": [
+							{
+								"name": "one",
+								"properties": {
+									"privateIPAddress": "10.0.0.4",
+									"subnet": {
+										"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a"
+									},
+									"publicIPAddress": {
+										"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/publicIPAddresses/fw-az01-ip"
+									}
+								}
+							}
+						],
+						"networkSecurityGroup": {
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkSecurityGroups/mgmt"
+						}
+					}
+				},
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az01-inside",
+					"name": "fw-az01-inside",
+					"properties": {
+						"primary": false,
+						"enableIPForwarding": true,
+						"ipConfigurations": [
+							{
+								"name": "one",
+								"properties": {
+									"privateIPAddress": "10.0.1.4",
+									"subnet": {
+										"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a"
+									},
+									"loadBalancerBackendAddressPools": [
+										{
+											"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/loadBalancers/inside/backendAddressPools/nva"
+										}
+									]
+								}
+							}
+						]
+					}
+				},
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-mgmt",
+					"name": "fw-az02-mgmt",
+					"properties": {
+						"primary": true,
+						"enableIPForwarding": false,
+						"ipConfigurations": [
+							{
+								"name": "one",
+								"properties": {
+									"privateIPAddress": "10.0.0.5",
+									"subnet": {
+										"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a"
+									}
+								}
+							}
+						],
+						"networkSecurityGroup": {
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkSecurityGroups/mgmt"
+						}
+					}
+				},
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/fw-az02-inside",
+					"name": "fw-az02-inside",
+					"properties": {
+						"primary": false,
+						"enableIPForwarding": true,
+						"ipConfigurations": [
+							{
+								"name": "one",
+								"properties": {
+									"privateIPAddress": "10.0.1.5",
+									"subnet": {
+										"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a"
+									},
+									"loadBalancerBackendAddressPools": [
+										{
+											"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/loadBalancers/inside/backendAddressPools/nva"
+										}
+									]
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/publicIPAddresses/fw-az01-ip": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/publicIPAddresses/fw-az01-ip",
+			"name": "fw-az01-ip",
+			"sku": {
+				"name": "Standard"
+			},
+			"properties": {
+				"ipAddress": "203.0.113.10"
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/hub/subnets/a",
+			"name": "a",
+			"properties": {}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkSecurityGroups/mgmt": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkSecurityGroups/mgmt",
+			"name": "mgmt",
+			"properties": {
+				"securityRules": [
+					{
+						"name": "admins",
+						"properties": {
+							"direction": "Inbound",
+							"access": "Allow",
+							"priority": 100,
+							"protocol": "Tcp",
+							"sourcePortRange": "*",
+							"destinationAddressPrefix": "*",
+							"sourceAddressPrefixes": [
+								"198.51.100.0/24"
+							],
+							"destinationPortRanges": [
+								"22",
+								"443"
+							]
+						}
+					}
+				],
+				"defaultSecurityRules": [
+					{
+						"name": "AllowVnetInBound",
+						"properties": {
+							"direction": "Inbound",
+							"access": "Allow",
+							"priority": 65000,
+							"protocol": "*",
+							"sourceAddressPrefix": "VirtualNetwork",
+							"destinationAddressPrefix": "VirtualNetwork",
+							"destinationPortRange": "*"
+						}
+					},
+					{
+						"name": "DenyAllInBound",
+						"properties": {
+							"direction": "Inbound",
+							"access": "Deny",
+							"priority": 65500,
+							"protocol": "*",
+							"sourceAddressPrefix": "*",
+							"destinationAddressPrefix": "*",
+							"destinationPortRange": "*"
+						}
+					}
+				]
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/loadBalancers/inside": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/loadBalancers/inside",
+			"name": "inside",
+			"sku": {
+				"name": "Standard"
+			},
+			"properties": {
+				"frontendIPConfigurations": [
+					{
+						"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/loadBalancers/inside/frontendIPConfigurations/f",
+						"properties": {
+							"privateIPAddress": "10.0.1.10"
+						}
+					}
+				],
+				"loadBalancingRules": [],
+				"inboundNatRules": []
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Network/routeTables": {
+			"value": [
+				{
+					"name": "spoke",
+					"properties": {
+						"routes": [
+							{
+								"name": "default",
+								"properties": {
+									"addressPrefix": "0.0.0.0/0",
+									"nextHopType": "VirtualAppliance",
+									"nextHopIpAddress": "10.0.1.10"
+								}
+							}
+						]
+					}
+				}
+			]
+		},
+		"/subscriptions": {
+			"value": [
+				{
+					"subscriptionId": "00000000-0000-0000-0000-000000000001",
+					"displayName": "Example",
+					"state": "Enabled"
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups": {
+			"value": [
+				{
+					"name": "network"
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/azureFirewalls/hub-fw": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/azureFirewalls/hub-fw",
+			"name": "hub-fw",
+			"zones": [
+				"1",
+				"2",
+				"3"
+			],
+			"properties": {
+				"provisioningState": "Succeeded",
+				"firewallPolicy": {
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/firewallPolicies/hub"
+				}
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/azureFirewalls": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/azureFirewalls/hub-fw",
+					"name": "hub-fw",
+					"zones": [
+						"1",
+						"2",
+						"3"
+					],
+					"properties": {
+						"provisioningState": "Succeeded",
+						"firewallPolicy": {
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/firewallPolicies/hub"
+						}
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Network/azureFirewalls": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/azureFirewalls/hub-fw",
+					"name": "hub-fw",
+					"zones": [
+						"1",
+						"2",
+						"3"
+					],
+					"properties": {
+						"provisioningState": "Succeeded",
+						"firewallPolicy": {
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/firewallPolicies/hub"
+						}
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/azureFirewalls/hub-fw/providers/Microsoft.ResourceHealth/availabilityStatuses/current": {
+			"properties": {
+				"availabilityState": "Available",
+				"summary": ""
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/azureFirewalls/hub-fw/providers/Microsoft.Insights/diagnosticSettings": {
+			"value": [
+				{
+					"name": "central",
+					"properties": {
+						"workspaceId": "/subscriptions/x",
+						"logs": [
+							{
+								"categoryGroup": "allLogs",
+								"enabled": true
+							}
+						]
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworkGateways/hub-vpn": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworkGateways/hub-vpn",
+			"name": "hub-vpn",
+			"properties": {
+				"provisioningState": "Succeeded",
+				"activeActive": true,
+				"sku": {
+					"name": "VpnGw2AZ"
+				}
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworkGateways": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworkGateways/hub-vpn",
+					"name": "hub-vpn",
+					"properties": {
+						"provisioningState": "Succeeded",
+						"activeActive": true,
+						"sku": {
+							"name": "VpnGw2AZ"
+						}
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworkGateways/hub-vpn/providers/Microsoft.ResourceHealth/availabilityStatuses/current": {
+			"properties": {
+				"availabilityState": "Available",
+				"summary": ""
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworkGateways/hub-vpn/providers/Microsoft.Insights/diagnosticSettings": {
+			"value": [
+				{
+					"name": "central",
+					"properties": {
+						"workspaceId": "/subscriptions/x",
+						"logs": [
+							{
+								"categoryGroup": "allLogs",
+								"enabled": true
+							}
+						]
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/applicationGateways/web": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/applicationGateways/web",
+			"name": "web",
+			"zones": [
+				"1",
+				"2"
+			],
+			"properties": {
+				"provisioningState": "Succeeded",
+				"operationalState": "Running",
+				"firewallPolicy": {
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies/web"
+				}
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/applicationGateways": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/applicationGateways/web",
+					"name": "web",
+					"zones": [
+						"1",
+						"2"
+					],
+					"properties": {
+						"provisioningState": "Succeeded",
+						"operationalState": "Running",
+						"firewallPolicy": {
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies/web"
+						}
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Network/applicationGateways": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/applicationGateways/web",
+					"name": "web",
+					"zones": [
+						"1",
+						"2"
+					],
+					"properties": {
+						"provisioningState": "Succeeded",
+						"operationalState": "Running",
+						"firewallPolicy": {
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies/web"
+						}
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/applicationGateways/web/providers/Microsoft.ResourceHealth/availabilityStatuses/current": {
+			"properties": {
+				"availabilityState": "Available",
+				"summary": ""
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/applicationGateways/web/providers/Microsoft.Insights/diagnosticSettings": {
+			"value": [
+				{
+					"name": "central",
+					"properties": {
+						"workspaceId": "/subscriptions/x",
+						"logs": [
+							{
+								"categoryGroup": "allLogs",
+								"enabled": true
+							}
+						]
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/firewallPolicies/hub": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/firewallPolicies/hub",
+			"name": "hub",
+			"properties": {
+				"threatIntelMode": "Deny"
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies/web": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies/web",
+			"name": "web",
+			"properties": {
+				"policySettings": {
+					"state": "Enabled",
+					"mode": "Prevention"
+				}
+			}
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/connections": {
+			"value": [
+				{
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/connections/branch",
+					"name": "branch",
+					"properties": {
+						"virtualNetworkGateway1": {
+							"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworkGateways/hub-vpn"
+						}
+					}
+				}
+			]
+		},
+		"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/connections/branch": {
+			"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/connections/branch",
+			"name": "branch",
+			"properties": {
+				"virtualNetworkGateway1": {
+					"id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworkGateways/hub-vpn"
+				},
+				"connectionStatus": "Connected"
+			}
+		}
+	}
+}

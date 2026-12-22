@@ -21,6 +21,12 @@ def cleanLinks(links):
 	return kept
 
 
+FEED_STEPS = ([
+	"Press Update CVE list. It needs to reach nvd.nist.gov and www.cisa.gov, through the proxy if there is one.",
+	"No internet here? Update the list on another computer, copy its data/cve.db over and use Load CVE list from file.", AGAIN,
+], [("NVD", "https://nvd.nist.gov/vuln/data-feeds")])
+
+
 def cveSteps(name, version, fixed, after, advice, exploited, isWindows, partly="", newer=""):
 	"""`partly` says what an earlier version than `after` already fixes, `newer` is a later version installed beside this one."""
 	steps = []
@@ -111,12 +117,16 @@ def family(info):
 	return ""
 
 
+# the first part of a kind in platforms.KINDS, and what people call that maker
+MAKERS = {"cisco": "cisco", "juniper": "juniper", "arista": "arista", "paloalto": "palo alto", "fortinet": "fortinet", "aruba": "aruba", "checkpoint": "check point", "f5": "f5"}
+
+
 def forThisSystem(lines, info):
-	"""The owner's steps that apply here. A line can start with Windows:, Linux:, Debian:, Red Hat:, Amazon: or SUSE: to show only there."""
-	here = {"windows"} if info["family"] == "windows" else {"linux", family(info).lower()}
+	"""The owner's steps that apply here. A line can start with Windows:, Linux:, Debian:, Red Hat:, Amazon: or SUSE:, or with the maker of a network device, to show only there."""
+	here = {MAKERS.get(info["id"].split("-")[0], ""), "azure" if info["id"] == "azure" else ""} if info["family"] == "network" else {"windows"} if info["family"] == "windows" else {"linux", family(info).lower()}
 	kept = []
 	for line in lines:
-		mark = re.match(r"(windows|linux|debian|red hat|amazon|suse):\s+", line, re.IGNORECASE)
+		mark = re.match(r"(windows|linux|debian|red hat|amazon|suse|%s|azure):\s+" % "|".join(MAKERS.values()), line, re.IGNORECASE)
 		if mark is None:
 			kept.append(line)
 		elif mark.group(1).lower() in here:

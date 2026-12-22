@@ -5,21 +5,27 @@ import subprocess
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
+import azure
 import certificate
 import crash_log
 import cve_feed
+import device_api
 import gate_editor
 import gates
 import history
+import network
 import outputs
 import past_checks
+import platforms
 import remote
 import system_access
 from widgets import CARD, INK, LINE, NAVY, PAGE, Card, Scroller, Tip, YesNo, follow, styles
 
 TITLE = "System Readiness"
+COMPUTER, FIND, FROM_AZURE = "Computer: Windows or Linux", "Network device: find out which", "Azure resource only"
+WAYS = {"api": "API", "ssh": "SSH", "snmp": "SNMP"}
 
 
 class Window:
@@ -30,6 +36,8 @@ class Window:
 		self.result = None
 		self.settings, self.path, self.problem = None, None, None
 		self.answers = {}
+		# keys and passwords for APIs and SNMP: kept until the window closes, in memory only
+		self.secrets = network.Secrets(self.askSecret)
 		self.family = styles(root)
 		self.info = system_access.facts(system)
 		root.title(TITLE + (" (SIMULATION)" if system.simulated else ""))
@@ -70,7 +78,7 @@ class Window:
 		self.otherButton = ttk.Button(head, text="Back to this computer" if self.system.via else "Another system", style="Light.TButton", command=self.goBack if self.system.via else self.askSystem)
 		if not self.system.simulated:
 			self.otherButton.pack(side="right")
-		Tip(self.otherButton, "Checks this computer again." if self.system.via else "Checks another system by host name or IP address: Linux over SSH, Windows over PowerShell remoting. Nothing gets copied to it.")
+		Tip(self.otherButton, "Checks this computer again." if self.system.via else "Checks another system: a computer, a network device or an appliance in Azure. Nothing gets copied to it.")
 		if self.system.simulated:
 			tk.Label(self.main, text="Simulation: this is a made-up system, not this computer.", background="#FDE68A", foreground=INK, pady=4).pack(fill="x")
 		bar = ttk.Frame(self.main, padding=(20, 12, 20, 4))
@@ -91,7 +99,7 @@ class Window:
 		guide.pack(side="right", padx=(0, 8))
 		Tip(guide, "Opens the PDF guide: how to use this tool, what it checks and how it works.")
 		self.feedButtons = []
-		if self.system.windows:
+		if self.system.windows or self.system.network:
 			for text, command, tip in (
 				("Load CVE list", self.importFeed, "No internet on this computer? Copy the CVE list from another one and load the file here."),
 				("Update CVE list", self.updateFeed, "Downloads the newest CVEs from nvd.nist.gov and www.cisa.gov. Run checks does this by itself when the list is over a day old."),
@@ -139,7 +147,7 @@ class Window:
 		return found
 
 	def askSystem(self):
-		"""A small form for the name and the account."""
+		"""A small form: what it is, where it is, and how to sign in."""
 		if self.busy:
 			return
 		box = tk.Toplevel(self.root, background=PAGE)
@@ -148,29 +156,75 @@ class Window:
 		box.resizable(False, False)
 		frame = ttk.Frame(box, padding=20)
 		frame.pack()
-		fields = []
-		for text, tip in (("Host name or IP address", "Such as web01, web01.example.com or 192.0.2.10. For SSH on another port: web01:2222."), ("User name there (optional)", "Leave it empty to use your own sign-in. The password is asked by Windows or ssh itself. This tool never sees it.")):
-			label = ttk.Label(frame, text=text, style="Page.TLabel")
+		kinds = {COMPUTER: None, FIND: "auto"} | {spec["label"]: kind for kind, spec in platforms.KINDS.items()} | {FROM_AZURE: "azure"}
+		places, fields = {}, {}
+		for key, text, tip in (
+			("kind", "What is it?", "A computer gets the gates for computers. Network devices and appliances have gates of their own."),
+			("host", "Host name or IP address", "Such as web01, web01.example.com or 192.0.2.10. For SSH on another port: web01:2222. A Meraki device: its serial number."),
+			("way", "How to reach it", "The API or SSH tells everything. SNMP only tells the version and which ports are up."),
+			("user", "User name there (optional)", "Leave it empty to use your own sign-in, or when you have an API key. The password for SSH is asked by Windows or ssh itself. This tool never sees it."),
+			("azure", "Azure resource ID (optional)", "Checks the Azure side as well: power, open ports, routes. The portal shows the ID under Properties."),
+		):
+			place = places[key] = ttk.Frame(frame)
+			label = ttk.Label(place, text=text, style="Page.TLabel")
 			label.pack(anchor="w")
-			entry = ttk.Entry(frame, width=44)
-			entry.pack(fill="x", pady=(2, 12))
+			field = fields[key] = ttk.Combobox(place, state="readonly", width=42) if key in ("kind", "way") else ttk.Entry(place, width=44)
+			field.pack(fill="x", pady=(2, 12))
 			Tip(label, tip)
-			Tip(entry, tip)
-			fields.append(entry)
-		follow(ttk.Label(frame, text="Linux systems are reached over SSH, Windows systems over PowerShell remoting. Use an account that's an admin there to see everything.", style="Page.TLabel", wraplength=340)).pack(fill="x", pady=(0, 14))
+			Tip(field, tip)
+		about = follow(ttk.Label(frame, text="", style="Page.TLabel", wraplength=340))
+		buttons = ttk.Frame(frame)
+		fields["kind"].configure(values=list(kinds))
+		fields["kind"].set(COMPUTER)
+
+		def show(event=None):
+			kind = kinds[fields["kind"].get()]
+			ways = [] if kind in (None, "azure") else ["ssh", "snmp"] if kind == "auto" else platforms.ways(kind)
+			fields["way"].configure(values=[WAYS[way] for way in ways])
+			fields["way"].set(WAYS[ways[0]] if ways else "")
+			for item in list(places.values()) + [about, buttons]:
+				item.pack_forget()
+			for key in ["kind"] + (["azure"] if kind == "azure" else ["host", "user"] if kind is None else ["host", "way", "user", "azure"]):
+				places[key].pack(fill="x")
+			about.configure(text={
+				None: "Linux systems are reached over SSH, Windows systems over PowerShell remoting. Use an account that's an admin there to see everything.",
+				"azure": "Azure is asked with your az login sign-in or an app registration. The Reader role is enough.",
+			}.get(kind, "An account that may only look is enough, as long as it can see the whole configuration. Keys and API passwords are asked when you connect."))
+			about.pack(fill="x", pady=(0, 14))
+			buttons.pack(fill="x")
 
 		def go(event=None):
-			host, user = (field.get().strip() for field in fields)
-			if host:
+			kind = kinds[fields["kind"].get()]
+			host, user, place = (fields[key].get().strip() for key in ("host", "user", "azure"))
+			if not (place if kind == "azure" else host):
+				return
+			if kind is None:
 				box.destroy()
 				self.connect(host, user)
+				return
+			raw = {"azure": place} if kind == "azure" else {"host": host, "kind": kind, "user": user, "azure": place, "via": next(way for way, label in WAYS.items() if label == fields["way"].get())}
+			try:
+				entry = network.cleanEntry(place.rstrip("/").split("/")[-1] if kind == "azure" else host, raw)
+			except remote.ConnectError as error:
+				messagebox.showwarning(TITLE, str(error), parent=box)
+				return
+			box.destroy()
+			self.connectDevice(entry)
 
-		ttk.Button(frame, text="Connect", style="Main.TButton", command=go).pack(side="right")
-		ttk.Button(frame, text="Cancel", command=box.destroy).pack(side="right", padx=8)
+		ttk.Button(buttons, text="Connect", style="Main.TButton", command=go).pack(side="right")
+		ttk.Button(buttons, text="Cancel", command=box.destroy).pack(side="right", padx=8)
+		listed = ttk.Button(buttons, text="Open a list", command=lambda: self.openList(box))
+		listed.pack(side="left")
+		Tip(listed, "A devices.ini with your network devices. devices.example.ini shows how to write one.")
+		search = ttk.Button(buttons, text="Find in Azure", command=lambda: self.findAzure(box))
+		search.pack(side="left", padx=8)
+		Tip(search, "Looks for appliances, firewalls and gateways in your Azure subscriptions and writes them to a list. It only reads.")
+		fields["kind"].bind("<<ComboboxSelected>>", show)
+		show()
 		box.bind("<Return>", go)
 		box.bind("<Escape>", lambda event: box.destroy())
-		box.geometry("+%d+%d" % (self.root.winfo_rootx() + 160, self.root.winfo_rooty() + 110))
-		fields[0].focus_set()
+		box.geometry("+%d+%d" % (self.root.winfo_rootx() + 160, self.root.winfo_rooty() + 60))
+		fields["host"].focus_set()
 		self.form = box, fields, go
 
 	def connect(self, host, user):
@@ -178,6 +232,94 @@ class Window:
 			system = remote.open(host, user, window=True)
 			return system, system_access.facts(system)
 		self.work("Connecting to %s. If it needs a password, a sign-in window opens." % host, job, lambda found: self.use(*found))
+
+	# ------------------------------------------------------------ network devices
+	lastEntry = None
+
+	def askSecret(self, text):
+		"""Called from the background work: the window asks, the work waits."""
+		question = {"text": text, "answer": "", "done": threading.Event()}
+		self.jobs.put(("ask", question, None))
+		question["done"].wait(600)
+		return question["answer"]
+
+	def connectDevice(self, entry):
+		self.lastEntry = entry
+
+		def job(say):
+			system = network.open(entry, self.secrets, window=True)
+			return system, system_access.facts(system)
+		self.work("Connecting to %s. If it needs a password, a sign-in window opens." % entry["name"], job, lambda found: self.use(*found))
+
+	def askTrust(self, trouble):
+		if messagebox.askyesno(TITLE, "%s shows a certificate that this computer doesn't know. Most network devices sign their own, so that's common.\n\nIts SHA-256 fingerprint:\n%s\n\nCompare it with the certificate on the device itself. Is it the same?\n\nYes signs in and trusts this one certificate until you close the tool. Not sure? Choose No." % (
+			self.lastEntry["host"], "\n".join(trouble.fingerprint[at:at + 32] for at in (0, 32))), default="no", icon="warning", parent=self.root):
+			self.connectDevice(dict(self.lastEntry, fingerprint=trouble.fingerprint))
+
+	def openList(self, box):
+		path = filedialog.askopenfilename(parent=box, title="Open a list of devices", filetypes=[("List of devices", "*.ini"), ("All files", "*")])
+		if not path:
+			return
+		try:
+			entries = network.loadList(path)
+		except remote.ConnectError as error:
+			messagebox.showerror(TITLE, str(error), parent=box)
+			return
+		box.destroy()
+		self.pick(entries)
+
+	def pick(self, entries):
+		"""Choose one device of a list. The whole list at once is work for the command line."""
+		if self.busy:
+			return
+		box = tk.Toplevel(self.root, background=PAGE)
+		box.title("Choose a device")
+		box.transient(self.root)
+		frame = ttk.Frame(box, padding=20)
+		frame.pack(fill="both", expand=True)
+		follow(ttk.Label(frame, text="All of them in one go: start the tool with --devices and the name of the list.", style="Page.TLabel", wraplength=420)).pack(fill="x", pady=(0, 10))
+		names = tk.Listbox(frame, width=64, height=min(18, max(6, len(entries))), activestyle="none", background=CARD, foreground=INK, selectbackground="#BFD3EC", selectforeground=INK, highlightthickness=1, highlightbackground=LINE, borderwidth=0)
+		names.pack(fill="both", expand=True, pady=(0, 14))
+		for entry in entries:
+			names.insert("end", " %s   %s" % (entry["name"], entry["host"] or "from Azure"))
+		names.selection_set(0)
+
+		def go(event=None):
+			chosen = names.curselection()
+			if chosen:
+				box.destroy()
+				self.connectDevice(entries[chosen[0]])
+
+		ttk.Button(frame, text="Connect", style="Main.TButton", command=go).pack(side="right")
+		ttk.Button(frame, text="Cancel", command=box.destroy).pack(side="right", padx=8)
+		names.bind("<Double-Button-1>", go)
+		box.bind("<Return>", go)
+		box.bind("<Escape>", lambda event: box.destroy())
+		names.focus_set()
+		self.form = box, names, go
+
+	def findAzure(self, box):
+		path = filedialog.asksaveasfilename(parent=box, title="Where should the list go?", initialfile="azure-devices.ini", defaultextension=".ini", filetypes=[("List of devices", "*.ini")])
+		if not path:
+			return
+		box.destroy()
+
+		def job(say):
+			found, trouble = azure.discover(azure.signIn(self.secrets), say)
+			if found:
+				Path(path).write_text(azure.asList(found), encoding="utf-8")
+			return found, trouble
+
+		def done(answer):
+			found, trouble = answer
+			if trouble:
+				messagebox.showwarning(TITLE, "Not everything could be read:\n\n" + "\n".join(trouble[:8]), parent=self.root)
+			if not found:
+				messagebox.showinfo(TITLE, "No appliances found. The account needs the Reader role on the subscriptions.", parent=self.root)
+				return
+			self.status.configure(text="%s found, saved in %s" % (gates.plural(len(found), "appliance"), path))
+			self.pick(network.loadList(path))
+		self.work("Looking for appliances in Azure", job, done)
 
 	def goBack(self):
 		if not self.busy:
@@ -190,7 +332,9 @@ class Window:
 		self.rebuild()
 
 	def feedText(self):
-		if not self.system.windows:
+		if self.system.network and not self.system.device:
+			return "Read from Azure."
+		if not self.system.windows and not self.system.network:
 			return "Known CVEs are read from this system's own package manager."
 		try:
 			info = cve_feed.info(self.system.cveList() or gates.feedPath())
@@ -230,7 +374,7 @@ class Window:
 			return
 		ttk.Label(self.cards, text="Gates", style="Head.TLabel").pack(anchor="w", pady=(6, 6))
 		results = {item["id"]: item for item in self.result["gates"]} if self.result else {}
-		active = [gate for gate in self.settings["gates"] if gate["enabled"]]
+		active = [gate for gate in gates.forSystem(self.settings, self.system)["gates"] if gate["enabled"]]
 		for gate in active:
 			Card(self.cards, gate["name"], gate["severity"], gate["why"] or gates.WHY.get(gate["type"], ""), results.get(gate["id"]))
 		if not active:
@@ -311,11 +455,21 @@ class Window:
 				if kind == "say":
 					self.status.configure(text=value)
 					continue
+				if kind == "ask":
+					try:
+						value["answer"] = simpledialog.askstring(TITLE, value["text"] + "\n\nIt's kept until you close the tool, and never saved.", show="*", parent=self.root) or ""
+					finally:
+						value["done"].set()
+					continue
 				self.busy = False
 				self.refresh()
 				if kind == "done":
 					done(value)
+				elif isinstance(value, device_api.UnknownCertificate) and self.lastEntry:
+					self.askTrust(value)
 				elif isinstance(value, (cve_feed.FeedError, remote.ConnectError)):
+					# a mistyped password has to be asked again
+					self.secrets.forget()
 					messagebox.showerror(TITLE, str(value), parent=self.root)
 				elif isinstance(value, system_access.ConnectionLost):
 					messagebox.showerror(TITLE, "%s\n\nThis check stopped before the end, so there's no result. Run it again: the tool connects again by itself." % value, parent=self.root)
@@ -379,7 +533,7 @@ class Window:
 	def updateFeed(self):
 		if not messagebox.askokcancel(TITLE, "This downloads the CVE list from nvd.nist.gov and www.cisa.gov.\n\nThe first time takes a few minutes and about 300 MB. After that it's a small update, as long as the list is less than a week old.\n\nNothing about this computer is sent.", parent=self.root):
 			return
-		self.work("Updating the CVE list", lambda say: cve_feed.update(gates.feedTarget(), say), self.feedReady)
+		self.work("Updating the CVE list", lambda say: cve_feed.update(gates.feedTarget(), say, network=self.system.network), self.feedReady)
 
 	def importFeed(self):
 		path = filedialog.askopenfilename(parent=self.root, title="Load CVE list", filetypes=[("CVE list", "*.db *.gz"), ("All files", "*")])

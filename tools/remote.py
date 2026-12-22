@@ -85,6 +85,11 @@ class Channel:
 		self.helper.start()
 		threading.Thread(target=answers, daemon=True).start()
 
+	def begin(self, ready, timeout):
+		"""Prove that the shell on the other side works: `ready` is a line it has to answer."""
+		self.send(ready)
+		self.wait("@@ready", timeout)
+
 	def send(self, line):
 		try:
 			self.process.stdin.write(line.encode("utf-8") + b"\n")
@@ -371,12 +376,19 @@ def sshSettings(program, host, port, user):
 	return dict(line.split(" ", 1) for line in done.stdout.decode("utf-8", "replace").splitlines() if " " in line)
 
 
+OLD_CRYPTO = {"key exchange method": "KexAlgorithms", "host key type": "HostKeyAlgorithms", "cipher": "Ciphers", "MAC": "MACs"}
+
+
 def sshTrouble(errors, host):
 	text = "\n".join(errors)
 	if "IDENTIFICATION HAS CHANGED" in text:
 		return "%s doesn't show the same identity key as last time. It may have been rebuilt, or somebody may be in between. Don't sign in. Ask the system's admin which it is. If it was rebuilt, remove the old key with: ssh-keygen -R %s" % (host, host)
 	if "Host key verification failed" in text:
 		return "The identity key of %s wasn't accepted. Connect once with ssh from a terminal, compare the key with what the admin gives you, then try again." % host
+	old = re.search(r"no matching (key exchange method|host key type|cipher|MAC) found\. Their offer: ([\w@.,+-]+)", text)
+	if old:
+		name, first = OLD_CRYPTO[old.group(1)], old.group(2).split(",")[0]
+		return "%s only offers old encryption (%s) that ssh on this computer no longer uses. The best fix is a newer software version or newer SSH settings on the device. Until then, add this to your ssh config file for this one device:\n\nHost %s\n    %s +%s" % (host, old.group(2)[:200], host, name, first)
 	if "Permission denied" in text or "Too many authentication failures" in text:
 		return "%s didn't accept the sign-in. Check the user name, and the password or key." % host
 	if "timed out" in text or "refused" in text or "No route" in text:
@@ -387,21 +399,20 @@ def sshTrouble(errors, host):
 ASK = "#!/bin/sh\nexec \"$READINESS_PYTHON\" -E -s -B \"$READINESS_ASKPASS\" \"$@\"\n"
 
 
-def sshChannel(program, host, port, user, command, ready, window):
-	"""A signed-in channel. `ready` is the line whose answer proves that the shell on the other side works."""
-	base = [program, "-T", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4", "-o", "ClearAllForwardings=yes"]
-	place = (["-p", str(port)] if port else []) + (["-l", user] if user else []) + ["--", host, command]
+def sshChannel(program, host, port, user, command, ready, window, kind=Channel):
+	"""A signed-in channel. `ready` is what proves that the other side works, see begin() of the channel. No command means the screen a person gets."""
+	base = [program, "-T" if command else "-tt", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4", "-o", "ClearAllForwardings=yes"]
+	place = (["-p", str(port)] if port else []) + (["-l", user] if user else []) + ["--", host] + ([command] if command else [])
 
 	def attempt(extra, timeout, **options):
-		channel = Channel(base + extra + place, echo=not window, **options)
+		channel = kind(base + extra + place, echo=not window, **options)
 		try:
-			channel.send(ready)
-			channel.wait("@@ready", timeout)
+			channel.begin(ready, timeout)
 			return channel, []
-		except ConnectionLost:
+		except ConnectionLost as error:
 			channel.close()
 			channel.helper.join(2)
-			return None, channel.errors
+			return None, channel.errors or [str(error)]
 
 	if not window:
 		# ssh asks in this same terminal

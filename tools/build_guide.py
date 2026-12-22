@@ -167,8 +167,8 @@ def story():
 		"<b>Base64 isn't encryption.</b> Anyone with the string can read it, and it lists what's wrong with that system. Treat it like the report it is.")
 
 	s += [PageBreak(), Paragraph("Check another system", H1),
-		para("You don't have to stand in front of it. Press <b>Another system</b> and type its host name or IP address. The tool finds out by itself how to get in."),
-		picture("another-system.png", "Host name or IP address. Leave the user name empty to go in as yourself.", WIDTH * 0.72),
+		para("You don't have to stand in front of it. Press <b>Another system</b> and type its host name or IP address. For a computer, the tool finds out by itself how to get in. Network devices are on the next page."),
+		picture("another-system.png", "Pick what it is, then fill in where it is. Leave the user name empty to go in as yourself.", WIDTH * 0.72),
 		table((0.3, 0.7), ("The other system", "What it needs"),
 			("Linux", "Its SSH server running. Sign in with your key or password. Root sees everything, a normal user almost everything."),
 			("Windows, from Windows", "PowerShell remoting turned on, and an account that's an admin there. Use the host name if you can: Windows often refuses an IP address."),
@@ -180,6 +180,40 @@ def story():
 		"In a terminal: <font face='Courier'>--guide --remote web01 --user admin</font>. Another SSH port: web01:2222.")
 	s += [Paragraph("Or run it from a share", H2),
 		para("Put the folder on a share or a stick and start it from there. Several computers can use one copy at the same time, with the same gates and the same CVE list. If the folder is read-only, reports go in your own user folder. A Linux system that can't start programs from the share? Copy the folder over.")]
+
+	s += [PageBreak(), Paragraph("Check a network device", H1),
+		para("Switches, routers and firewalls run for years without anyone looking. That's why attackers like them. Press <b>Another system</b>, pick the make, and choose how to reach it."),
+		table((0.14, 0.4, 0.46), ("Way in", "Works for", "What you need"),
+			("<b>SSH</b>", "Cisco IOS, IOS XE, NX-OS, IOS XR and ASA, Juniper, Arista, Palo Alto, Fortinet, Aruba, Check Point", "An account that may see the whole configuration. It doesn't have to change anything."),
+			("<b>API</b>", "Arista, Nexus, Palo Alto, Fortinet, F5, Meraki", "An API key, or a user name and password. They stay in memory and are gone when you close the tool."),
+			("<b>SNMP</b>", "Any make", "Version 3 with a password, or a community. It only tells the version and which ports are up, so most gates stay red.")),
+		picture("network-device.png", "A made-up switch that fails most gates.", WIDTH * 0.62)]
+	s += bullets("<b>It only types commands that look</b>, such as show and get.",
+		"The device shows a certificate nobody knows? The tool shows you its fingerprint. Compare it on the device before you say yes.",
+		"Out of the box no version is approved. Under Edit gates, Network: approved version, write down the ones you tested, such as cisco-ios 17.9.5.")
+	s += [PageBreak(), Paragraph("What it checks there", H1),
+		table((0.3, 0.12, 0.58), ("Network gate", "If it fails", "What it looks at"),
+			("<b>Approved version</b>", "Warning", "Is it at or above the version you approved for this make?"),
+			("<b>Known CVEs</b>", "Red", "Its software against the national CVE list and the list of CVEs that attackers use."),
+			("<b>Clock in sync</b>", "Red", "Does it follow a time server right now?"),
+			("<b>Logs sent to a server</b>", "Red", "Is there a log server? You can name the ones it has to use."),
+			("<b>Safe ways in</b>", "Red", "Telnet, plain HTTP and SNMP names like public. SNMP v2c with a name of its own is a warning."),
+			("<b>Central sign-in</b>", "Warning", "TACACS+, RADIUS, LDAP or SAML instead of accounts that only exist on the device."),
+			("<b>Configuration saved</b>", "Red", "Would it come back the same after a power cut?"),
+			("<b>Hardware and load</b>", "Red", "Power supplies, fans, sensors. A busy processor or full memory is a warning."),
+			("<b>Failover partner</b>", "Red", "If there's one, could it take over right now?")),
+		Paragraph("Appliances in Azure", H2),
+		para("A firewall in the cloud can be perfect inside and wide open around it. Fill in its Azure resource ID and the tool checks that side too. <b>Find in Azure</b> lists them all. The Reader role is enough."),
+		table((0.3, 0.12, 0.58), ("Azure gate", "If it fails", "What it looks at"),
+			("<b>Running and healthy</b>", "Red", "Power, setup, Resource Health, and the connections of a VPN gateway."),
+			("<b>No open management</b>", "Red", "Can the whole internet reach SSH, HTTPS and the like? It reads public addresses, load balancers and security rules."),
+			("<b>Traffic goes through it</b>", "Red", "IP forwarding on, and routes that lead to it."),
+			("<b>Survives a failure</b>", "Warning", "A partner in another zone, or more than one zone."),
+			("<b>Logs are kept</b>", "Red", "Azure Firewall, VPN gateway and Application Gateway: do the logs go anywhere?"),
+			("<b>Protection turned on</b>", "Red", "Threat intelligence on, web application firewall blocking, no Basic gateway.")),
+		Paragraph("All of them in one go", H2),
+		para("Copy <b>devices.example.ini</b> to devices.ini, fill in your devices, and run them all. No passwords in that file: they come from environment variables, or the tool asks."),
+		code("./system-readiness.sh --devices devices.ini --json all.json")]
 
 	s += [PageBreak(), Paragraph("Run it everywhere", H1),
 		para("One system is good. All of them is better. Group Policy can run the checks every day on every computer, and the reports land in one folder. The steps are in <b>gpo/README.md</b>, from the shares to the policy."),
@@ -197,21 +231,22 @@ def story():
 		para("The Foundry app in its own download gives your Fusion workflows two actions: start the checks on a host, and read its last result. Its README has the steps. A host without a working sensor can't answer there, so keep an eye on the overview too.")]
 
 	s += [PageBreak(), Paragraph("Edit gates", H1), para("Your rules, your gates. Press <b>Edit gates</b> to change what's red and what's a warning, switch a gate off, remove it, or add a new one."),
-		picture("edit-gates.png", "Changes are saved in gates.json, next to the tool.", WIDTH * 0.8),
+		picture("edit-gates.png", "Changes are saved in gates.json, next to the tool.", WIDTH * 0.68),
 		table((0.33, 0.67), ("Kind of gate you can add", "For example"),
 			("Agent or service", "The backup agent has to be running"),
 			("Program or package", "A program has to be there, at this version or later. Or it mustn't be there at all."),
 			("File or folder", "A settings file has to exist"),
 			("Local network port", "Port 23 has to be closed"),
 			("Windows registry value", "A policy has to be set"),
+			("Network devices and Azure", "A port has to be up, a show command has to say something, or an SNMP value has to match"),
 			("Question to the person", "Has the owner been written down? Yes or no.")),
-		para("Write your own \"why it matters\" and \"how to fix it\" for each gate. Web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon: or SUSE: to show it only there."),
+		para("Write your own \"why it matters\" and \"how to fix it\" for each gate. Web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon:, SUSE: or a maker such as Cisco: to show it only there."),
 		para("Want every system on the same rules? Copy gates.json to each one. Made a mess? <b>Back to the standard gates</b>.")]
 
 	s += [PageBreak(), Paragraph("How it works", H1)]
 	s += bullets("It carries its own copy of Python in the runtime folder. That's why there's nothing to install.",
-		"It asks the system with ordinary read-only questions: the list of services, the list of programs, the update tools that are already there.",
-		"On Windows it downloads the CVE list from nvd.nist.gov and www.cisa.gov, at most once a day. The comparing happens on your computer. <b>Your list of programs is never sent anywhere.</b>",
+		"It asks the system with ordinary read-only questions: the list of services, the list of programs, the update tools that are already there. A network device gets show commands or the same kind of question through its API.",
+		"For Windows and network devices it downloads the CVE list from nvd.nist.gov and www.cisa.gov, at most once a day. The comparing happens on your computer. <b>What you run is never sent anywhere.</b>",
 		"With your ok, it opens the public host name you typed, to see whether Cloudflare answers.",
 		"A CVE list older than 7 days counts as failed. Old news is how things get missed.")
 	s += [Paragraph("No internet on that system", H2)]

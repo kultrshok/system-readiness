@@ -71,13 +71,57 @@ PowerShell remoting was never tried against a second Windows computer. SSH was t
 - [ ] `--collect` with `--expected` lists a computer that never reported.
 - [ ] CrowdStrike Fusion: the checklist in `foundry/README.md`.
 
-## 8. Cloudflare
+## 8. Network devices
+
+Every make was built from the maker's documentation and made-up answers. None was ever a real device. SSH was tried against a real SSH server with a made-up switch behind it, SNMP against a real SNMP agent, the APIs against a small web server. Start with a lab device and an account that can only look.
+
+For each make you have:
+
+- [ ] The name, version and model at the top are right.
+- [ ] A device you know is good passes, apart from the approved version, which you fill in first.
+- [ ] A gate that says "couldn't be read" or "answered in a form this tool doesn't know": note the make, version and command. That's a bug to fix, not a problem on the device.
+- [ ] Break something on a lab device and see it go red: turn on telnet, take away the log server, change a setting without saving, pull one power cord.
+- [ ] The device's own log shows only show and get commands, and its configuration didn't change.
+
+| Make | What to look at closely | Done |
+|---|---|---|
+| Cisco IOS, IOS XE | A switch on its own must not ask for a partner. A stack with one member down must be red | [ ] |
+| Cisco NX-OS, IOS XR, ASA | NX-OS over the API and over SSH give the same result. ASA in multiple context mode | [ ] |
+| Juniper | A setting that comes from a group counts, a deactivated one doesn't | [ ] |
+| Arista | Over SSH the account has to start in enable mode (`#`) | [ ] |
+| Palo Alto | A firewall managed by Panorama. Unsaved means not committed | [ ] |
+| Fortinet | With and without virtual domains. API: the clock and the sensors | [ ] |
+| Aruba | AOS-CX with VSX. AOS-S: "show running-config status" and "show ntp status" | [ ] |
+| Check Point | "show ntp current" and "show config-state". The account's shell has to be clish | [ ] |
+| F5 | Signing in with a remote account. The clock with an administrator account | [ ] |
+| Meraki | Firmware version, SNMP and SAML | [ ] |
+
+- [ ] From Windows: SSH asks for the password in its own window and the checks go on after it.
+- [ ] A wrong password, a wrong API key and a blocked port each give a clear message.
+- [ ] An unknown certificate: the fingerprint matches what the device shows. No doesn't sign in.
+- [ ] An old device with old encryption: the message tells you what to add to your ssh settings.
+- [ ] Compare Known CVEs for two devices with the maker's own page. The CVE list can lag behind it.
+- [ ] `--devices devices.ini` with one device switched off: the rest is checked, that one is named, exit code 2.
+
+## 9. Azure
+
+Built from Microsoft's documentation and made-up answers, never tried in a subscription.
+
+- [ ] Sign in with `az login`, then with an app registration that only has the Reader role. Both work.
+- [ ] `--find-azure` finds every appliance, firewall and gateway you know of.
+- [ ] A test machine with SSH open to Any is red. Limit the source to one address and it turns green. Try it through a load balancer rule too.
+- [ ] A stopped appliance is red.
+- [ ] An appliance without a route to it gets a warning, one with IP forwarding off is red.
+- [ ] Azure Firewall, VPN gateway and Application Gateway: logs and protection match the portal.
+- [ ] Take the Reader role away from the network's resource group: the gates turn red, not green.
+
+## 10. Cloudflare
 
 - [ ] A public host name behind Cloudflare is confirmed.
 - [ ] A name that points straight at a server is red.
 - [ ] A system with a Cloudflare tunnel is confirmed without a host name.
 
-## 9. Known CVEs
+## 11. Known CVEs
 
 - [ ] Read the "not in the CVE list" warning on an everyday computer. For programs you use everywhere, add a line to `tools/software_map.json`.
 - [ ] Compare one machine with your vulnerability scanner. Differences are worth a look on both sides.

@@ -17,8 +17,10 @@ from pathlib import Path
 import crash_log
 import cve_feed
 import fixes
+import network_gates
 import software
 import system_access
+from common import NA, NOTE, PASS, RED, WARNING, CantTell, option, plural, some
 
 TOOLS = Path(__file__).resolve().parent
 HOME = TOOLS.parent
@@ -27,7 +29,6 @@ MAX_SETTINGS = 1_000_000
 MAX_GATES = 100
 MAX_TEXT = 500
 MAX_LINES = 500
-RED, WARNING, NOTE, PASS, NA = "red", "warning", "note", "pass", "na"
 RANK = {NOTE: 0, WARNING: 1, RED: 2}
 RECENT_YEARS = 3
 
@@ -37,10 +38,6 @@ class SettingsError(Exception):
 
 
 # ------------------------------------------------------------ kinds of gate and their settings
-def option(key, label, kind, default, **more):
-	return dict(key=key, label=label, kind=kind, default=default, **more)
-
-
 STOPPED = option("stoppedSeverity", "Installed but not running", "severity", WARNING)
 TYPES = {
 	"agent": {"label": "Agent or service", "options": [
@@ -102,9 +99,12 @@ WHY = {
 	"cve_scan": "Attackers read the same CVE list we do. Once a fix is public, so is the map to everyone who skipped it.",
 	"cloudflare": "Anything on the internet gets scanned all day, every day. Cloudflare takes those hits so this system doesn't have to.",
 }
+TYPES |= network_gates.TYPES
+WHY |= network_gates.WHY
 WHYTEXT = option("why", "Why it matters: shown when it fails and when the mouse rests on the gate", "text", "")
-HELP = option("help", "How to fix it, in your own words: one step per line, web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon: or SUSE: to show it only there", "lines", [])
-PLATFORMS = ("both", "windows", "linux")
+HELP = option("help", "How to fix it, in your own words: one step per line, web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon:, SUSE:, or the maker of a network device such as Cisco: to show it only there", "lines", [])
+# network is only for questions: the other kinds are either for computers or for network devices
+PLATFORMS = ("both", "windows", "linux", "network")
 ROLES = ("both", "workstation", "server")
 
 
@@ -160,7 +160,9 @@ def cleanGate(raw):
 	if not isinstance(raw.get("enabled", True), bool):
 		raise SettingsError("%s: enabled has to be true or false." % name)
 	if raw.get("platform", "both") not in PLATFORMS:
-		raise SettingsError("%s: platform has to be both, windows or linux." % name)
+		raise SettingsError("%s: platform has to be both, windows, linux or network." % name)
+	if raw.get("platform") == "network" and raw["type"] != "question":
+		raise SettingsError("%s: only a question can have network as its platform." % name)
 	if raw.get("role", "both") not in ROLES:
 		raise SettingsError("%s: role has to be both, workstation or server." % name)
 	given = raw.get("options", {})
@@ -278,12 +280,13 @@ def feedTarget():
 
 def refreshFeed(settings, system, say):
 	"""Bring the CVE list up to date before a run. When that fails the run goes on: the CVE gate judges the age of the list it has."""
-	wanted = [g for g in settings["gates"] if g["type"] == "cve_scan" and g["enabled"] and g["options"]["autoUpdate"] and applies(g, system)]
-	if not wanted or not system.windows or system.simulated or not mayDownload:
+	wanted = [g for g in settings["gates"] if g["type"] in ("cve_scan", "net_cves") and g["enabled"] and g["options"]["autoUpdate"] and applies(g, system)]
+	if not wanted or not (system.windows or system.network) or system.simulated or not mayDownload:
 		return ""
 	source, target = feedPath(), feedTarget()
 	try:
-		if system.now() - cve_feed.info(source)["date"] < timedelta(days=1):
+		have = cve_feed.info(source)
+		if system.now() - have["date"] < timedelta(days=1) and (have["network"] or not system.network):
 			return ""
 		if source != target:
 			# a quick update needs the newest list as its starting point
@@ -293,7 +296,7 @@ def refreshFeed(settings, system, say):
 	except OSError as error:
 		crash_log.record("The CVE list couldn't be copied", error)
 	try:
-		cve_feed.update(target, say)
+		cve_feed.update(target, say, network=system.network)
 		return ""
 	except (OSError, ValueError, KeyError, sqlite3.Error, cve_feed.FeedError) as error:
 		crash_log.record("The CVE list couldn't be updated", error)
@@ -325,20 +328,15 @@ class Findings(list):
 			links = [("More help", line) for line in self.help if line.startswith(("http://", "https://"))] + list(links)
 		self.append({"severity": severity, "text": text, "items": list(items), "fix": list(steps), "links": fixes.cleanLinks(links)})
 
+	def skip(self, reason):
+		"""This gate isn't about this system. The report says why."""
+		self.skipped, self.headline = True, reason
+
 	def fail(self, text, items=(), fix=((), ())):
 		self.add(self.gate["severity"], text, items, fix)
 
 	def note(self, text, items=()):
 		self.add(NOTE, text, items)
-
-
-def some(names, limit=5):
-	names = list(names)
-	return ", ".join(names[:limit]) + (" and %d more" % (len(names) - limit) if len(names) > limit else "")
-
-
-def plural(count, word):
-	return "%d %s%s" % (count, word, "" if count == 1 else "s")
 
 
 # ------------------------------------------------------------ agents
@@ -683,28 +681,18 @@ def checkUpdates(system, info, gate, answers, found):
 
 
 # ------------------------------------------------------------ CVEs
-FEED_STEPS = ([
-	"Press Update CVE list. It needs to reach nvd.nist.gov and www.cisa.gov, through the proxy if there is one.",
-	"No internet here? Update the list on another computer, copy its data/cve.db over and use Load CVE list from file.", fixes.AGAIN,
-], [("NVD", "https://nvd.nist.gov/vuln/data-feeds")])
-
-
 def windowsCves(system, info, found, o, path):
 	limit = o["maxAgeDays"]
 	try:
 		feed = cve_feed.info(path)
 	except cve_feed.FeedError as error:
-		found.fail(str(error), fix=FEED_STEPS)
+		found.fail(str(error), fix=fixes.FEED_STEPS)
 		return
 	age = system.now() - feed["date"]
 	if age > timedelta(days=limit):
-		found.fail("The CVE list is %d days old and the limit is %d, so newer CVEs would be missed." % (age.days, limit), fix=FEED_STEPS)
+		found.fail("The CVE list is %d days old and the limit is %d, so newer CVEs would be missed." % (age.days, limit), fix=fixes.FEED_STEPS)
 	result = software.scan(path, system.programs(), info)
-	accepted = {}
-	for line in o["accepted"]:
-		mark = re.match(r"(CVE-\d{4}-\d{4,})[\s:,-]*(.*)", line, re.IGNORECASE)
-		if mark:
-			accepted[mark.group(1).upper()] = mark.group(2) or "no reason given"
+	accepted = software.acceptedCves(o["accepted"])
 	bad, unfixed, openCves, old, used, counted = [], [], [], 0, set(), set()
 	recent = system.now().year - RECENT_YEARS
 	for hit in result["hits"]:
@@ -954,7 +942,8 @@ def checkQuestion(system, info, gate, answers, found):
 CHECKS = {
 	"agent": checkAgent, "crowdstrike": checkCrowdstrike, "os_updates": checkUpdates, "cve_scan": checkCves, "cloudflare": checkCloudflare,
 	"software": checkSoftware, "file": checkFile, "port": checkPort, "registry": checkRegistry, "question": checkQuestion,
-}
+	"net_cves": lambda system, info, gate, answers, found: network_gates.checkCves(system, info, gate, answers, found, system.cveList() or feedPath()),
+} | network_gates.CHECKS
 
 
 def questions(gate):
@@ -972,7 +961,31 @@ def questions(gate):
 
 
 # ------------------------------------------------------------ the run
+def about(gate, system):
+	"""Whether a gate is about this family at all: computers on one side, network devices and cloud appliances on the other."""
+	if gate["type"] in network_gates.TYPES:
+		return system.network and bool(system.cloud if gate["type"].startswith("cloud_") else system.device)
+	return (gate["platform"] == "network") == system.network
+
+
+def networkGates(settings):
+	"""The standard network gates, when the settings have none at all."""
+	if any(gate["type"] in network_gates.TYPES for gate in settings["gates"]):
+		return []
+	taken = {gate["id"] for gate in settings["gates"]}
+	return [dict(gate, id=gate["id"] if gate["id"] not in taken else newIdent(gate["name"], settings["gates"])) for gate in defaults()["gates"] if gate["type"] in network_gates.TYPES]
+
+
+def forSystem(settings, system):
+	"""The gates for this system. Settings saved before the network gates came along get the standard ones: checking nothing would look like passing."""
+	return dict(settings, gates=[gate for gate in settings["gates"] + networkGates(settings) if about(gate, system)])
+
+
 def applies(gate, system):
+	if not about(gate, system):
+		return False
+	if system.network:
+		return True
 	return gate["platform"] in ("both", "windows" if system.windows else "linux") and gate["role"] in ("both", system_access.role(system))
 
 
@@ -996,12 +1009,13 @@ def runGate(system, info, gate, answers):
 	status = NA if found.skipped else {0: PASS, 1: WARNING, 2: RED}[worst]
 	return {
 		"id": gate["id"], "name": gate["name"], "severity": gate["severity"], "status": status, "why": gate["why"] or WHY.get(gate["type"], ""), "findings": list(found),
-		"summary": ("Not checked on a %s." % info["role"] if gate["role"] not in ("both", info["role"]) else "Doesn't apply to this operating system.") if status == NA else found.good if status == PASS else found.headline or " ".join(item["text"] for item in found if item["severity"] != NOTE),
+		"summary": (found.headline or ("Not checked on a %s." % info["role"] if gate["role"] not in ("both", info["role"]) else "Doesn't apply to this operating system.")) if status == NA else found.good if status == PASS else found.headline or " ".join(item["text"] for item in found if item["severity"] != NOTE),
 	}
 
 
 def run(settings, system, answers, progress=lambda number, total, gate: None, say=lambda text: None):
 	"""Check every enabled gate and return the full result."""
+	settings = forSystem(settings, system)
 	trouble = refreshFeed(settings, system, say)
 	system.connect()
 	info = system_access.facts(system)
@@ -1010,7 +1024,7 @@ def run(settings, system, answers, progress=lambda number, total, gate: None, sa
 	for number, gate in enumerate(active, 1):
 		progress(number, len(active), gate)
 		results.append(runGate(system, info, gate, answers.get(gate["id"], {})))
-		if trouble and gate["type"] == "cve_scan":
+		if trouble and gate["type"] in ("cve_scan", "net_cves"):
 			results[-1]["findings"].append({"severity": NOTE, "text": trouble, "items": [], "fix": [], "links": []})
 	checked = [item for item in results if item["status"] != NA]
 	return {

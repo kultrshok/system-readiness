@@ -1,0 +1,410 @@
+{
+	"platform": "network",
+	"hostname": "edge-rt01",
+	"kind": "cisco-xr",
+	"now": "2026-12-20T10:00:00+00:00",
+	"cveDate": "2026-12-19T00:00:00+00:00",
+	"cveRecords": [
+		{
+			"id": "CVE-2025-90001",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 9.8
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.1:*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.3:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90001",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			],
+			"exploited": true
+		},
+		{
+			"id": "CVE-2025-90002",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 7.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xe:17.6.3:*:*:*:*:*:*:*"
+								}
+							]
+						},
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": false,
+									"criteria": "cpe:2.3:h:cisco:catalyst_9800-40:-:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90002",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90003",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 6.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:nx-os:9.3\\(5\\):*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios_xr:7.3.1:*:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:adaptive_security_appliance_software:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "9.16",
+									"versionEndExcluding": "9.16.4.57"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:cisco:ios:15.2\\(4\\)e:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90003",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90004",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 7.5
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:juniper:junos:21.4:r3-s4:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:juniper:junos:*:*:*:*:*:*:*:*",
+									"versionEndExcluding": "21.2"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90004",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90005",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 8.8
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "7.2.0",
+									"versionEndExcluding": "7.2.9"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90005",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90006",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 9.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "10.2.0",
+									"versionEndExcluding": "10.2.11"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:10.2.11:-:*:*:*:*:*:*"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:paloaltonetworks:pan-os:10.2.11:h1:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90006",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90007",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 5.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:arista:eos:*:*:*:*:*:*:*:*",
+									"versionEndExcluding": "4.28.0"
+								},
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:hpe:arubaos-cx:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "10.13.0000",
+									"versionEndExcluding": "10.13.1000"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90007",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2021-90008",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 5.3
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:o:checkpoint:gaia_os:r81.20:*:*:*:*:*:*:*"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2021-90008",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		},
+		{
+			"id": "CVE-2025-90009",
+			"metrics": {
+				"cvssMetricV31": [
+					{
+						"type": "Primary",
+						"cvssData": {
+							"baseScore": 8.1
+						}
+					}
+				]
+			},
+			"configurations": [
+				{
+					"operator": "AND",
+					"nodes": [
+						{
+							"operator": "OR",
+							"cpeMatch": [
+								{
+									"vulnerable": true,
+									"criteria": "cpe:2.3:a:f5:big-ip_local_traffic_manager:*:*:*:*:*:*:*:*",
+									"versionStartIncluding": "17.1.0",
+									"versionEndExcluding": "17.1.2"
+								}
+							]
+						}
+					]
+				}
+			],
+			"references": [
+				{
+					"url": "https://example.com/advisory/CVE-2025-90009",
+					"tags": [
+						"Vendor Advisory"
+					]
+				}
+			]
+		}
+	],
+	"commands": {
+		"show version": "Cisco IOS XR Software, Version 7.5.2\nCopyright (c) 2013-2022 by Cisco Systems, Inc.\n\nBuild Information:\n Built By     : builder\n\ncisco NCS-5500 () processor\nSystem uptime is 12 weeks 3 days 4 hours 2 minutes",
+		"show ntp status": "Clock is synchronized, stratum 3, reference is 192.0.2.123\nnominal freq is 1000000000.0000 Hz",
+		"show running-config": "Building configuration...\n!! IOS XR Configuration 7.5.2\n!! Last configuration change at Fri Dec 18 09:00:00 2026 by admin\n!\nhostname edge-rt01\nlogging 192.0.2.50 vrf default severity info\naaa authentication login default group tacacs+ local\nsnmp-server group MONITOR v3 priv\nssh server v2\nend",
+		"show processes cpu | include CPU utilization": "CPU utilization for one minute: 4%; five minutes: 5%; fifteen minutes: 5%",
+		"show environment all": "================================================================================\nLocation     TEMPERATURE                 Value   Crit Minor\n             Sensor                    (deg C)   (Lo) (Lo)\n--------------------------------------------------------------------------------\n0/RP0/CPU0\n             Inlet                          27    -10    0\nLocation     FAN Type   Status\n0/FT0        NC55-FAN   OK\n0/PM0        NC55-PWR   OK",
+		"show redundancy summary": "    Active Node    Standby Node\n    -----------    ------------\n     0/RP0/CPU0(A)   0/RP1/CPU0(S) (Node Ready, NSR: Ready)",
+		"show interfaces description": "Interface          Status      Protocol    Description\n--------------------------------------------------\nBE1                up          up          core\nHu0/0/0/0          up          up          uplink"
+	},
+	"entry": {
+		"host": "192.0.2.10",
+		"kind": "cisco-xr",
+		"via": "ssh"
+	}
+}

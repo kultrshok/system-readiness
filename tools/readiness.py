@@ -8,6 +8,7 @@ Exit codes: 0 passed, 1 blocked, 2 couldn't run.
 
 import argparse
 import atexit
+import getpass
 import json
 import os
 import random
@@ -22,12 +23,15 @@ from pathlib import Path
 
 import certificate
 import crash_log
+import azure
 import cve_feed
 import fixes
 import gates
 import fleet
 import history
+import network
 import outputs
+import platforms
 import remote
 import system_access
 
@@ -46,7 +50,7 @@ def loadScenario(path):
 		folder = Path(tempfile.mkdtemp(prefix="readiness-sim-"))
 		atexit.register(shutil.rmtree, folder, ignore_errors=True)
 		data["cveList"] = str(cve_feed.sample(data["cveRecords"], data["cveDate"], folder / "cve.db"))
-	return system_access.SimSystem(data)
+	return network.SimNetwork(data) if data.get("platform") == "network" else system_access.SimSystem(data)
 
 
 def parseAnswers(texts, settings):
@@ -165,7 +169,9 @@ def guide(args, settings, system):
 	if system.via:
 		say("Checked over %s." % system.via)
 	say("\nHere's how this goes. I ask a question or two, check this system, then take you through anything that needs fixing, one step at a time. The tool only looks. You run the fixes, in a second terminal, so you see exactly what changes.")
-	if not system.windows and not system.isAdmin() and system.via:
+	if system.network:
+		say("\nThis is a network device or cloud appliance. The tool only types commands that look, and changes nothing.")
+	elif not system.windows and not system.isAdmin() and system.via:
 		say("\nYou didn't sign in as root there. That's fine, almost everything works. Only the CrowdStrike health check gets skipped.")
 	elif not system.windows and not system.isAdmin():
 		say("\nYou're not root. That's fine, almost everything works. Only the CrowdStrike health check gets skipped. Want that too? Stop with Ctrl+C and start again with sudo.")
@@ -201,7 +207,7 @@ def guide(args, settings, system):
 def terminal(args):
 	if args.update_cves:
 		print("This contacts nvd.nist.gov and www.cisa.gov.")
-		found = cve_feed.update(gates.feedTarget())
+		found = cve_feed.update(gates.feedTarget(), network=True)
 		print("%d CVEs, dated %s" % (found["count"], found["date"].date()))
 		return 0
 	if args.import_cves:
@@ -221,12 +227,88 @@ def terminal(args):
 		return 0 if result["passed"] else 1
 	if args.scheduled:
 		return scheduled(args)
+	if args.find_azure:
+		return findAzure(args)
 	settings, _ = gates.load(args.config)
-	system = loadScenario(args.simulate) if args.simulate else remote.open(args.remote, args.user) if args.remote else system_access.RealSystem()
+	secrets = network.Secrets(askSecret(args))
+	if args.devices and not args.device:
+		return several(args, settings, secrets)
+	system = loadScenario(args.simulate) if args.simulate else oneDevice(args, secrets) if args.device or args.azure else remote.open(args.remote, args.user) if args.remote else system_access.RealSystem()
 	try:
 		return guide(args, settings, system) if args.guide else script(args, settings, system)
 	finally:
 		system.close()
+
+
+def askSecret(args):
+	"""How a missing key or password is asked for: hidden, in this terminal, or not at all when nobody is there."""
+	if args.json == "-" or sys.stdin is None or not sys.stdin.isatty():
+		return lambda text: ""
+	return lambda text: getpass.getpass(text + ": ")
+
+
+def oneDevice(args, secrets):
+	"""--device names an address, or an entry of the list when --devices is there too."""
+	if args.devices:
+		found = [entry for entry in network.loadList(args.devices) if entry["name"].lower() == args.device.lower()]
+		if not found:
+			raise gates.SettingsError("%s has no device called %s." % (args.devices, args.device))
+		return network.open(found[0], secrets)
+	given = {"host": args.device or "", "kind": args.kind, "via": args.via, "user": args.user, "fingerprint": args.fingerprint, "azure": args.azure or ""}
+	return network.open(network.cleanEntry(args.device or args.azure.split("/")[-1], given), secrets)
+
+
+def several(args, settings, secrets):
+	"""Every device in a list, one after the other. One that can't be reached doesn't stop the rest, but it does count."""
+	entries = network.loadList(args.devices)
+	results, trouble = [], []
+	if args.certificate and not Path(args.certificate).is_dir():
+		raise gates.SettingsError("With --devices, --certificate has to be a folder that exists.")
+	for number, entry in enumerate(entries, 1):
+		print("%d of %d: %s" % (number, len(entries), entry["name"]), file=sys.stderr)
+		system = None
+		try:
+			system = network.open(entry, secrets)
+			result = check(settings, system, given(args, settings, system))
+			if system.device:
+				# the CVE list is fresh now or can't be reached. Either way once is enough
+				gates.mayDownload = False
+		except (remote.ConnectError, system_access.ConnectionLost) as error:
+			crash_log.record("%s couldn't be checked" % entry["name"], error)
+			trouble.append({"system": entry["name"], "error": str(error)})
+			tell(args, "%-8s %s: %s" % ("NO CHECK", entry["name"], str(error).split("\n")[0]))
+			continue
+		finally:
+			if system:
+				system.close()
+		results.append(result)
+		tell(args, "%-8s %s, %s%s" % ("PASSED" if result["passed"] else "BLOCKED", result["system"], result["os"], "" if result["passed"] else ": " + ", ".join(outputs.forPrograms(result)["blocked"])))
+		remember(result, args)
+		if args.certificate and result["passed"]:
+			try:
+				tell(args, "Certificate: %s" % saveInto(result, args.certificate, args.force))
+			except gates.SettingsError as error:
+				tell(args, "No certificate for %s: %s" % (entry["name"], error))
+	if args.json:
+		writeJson(args, {"results": [outputs.forPrograms(result) for result in results], "unreached": trouble})
+	tell(args, "%d passed, %d blocked, %d couldn't be checked" % (sum(result["passed"] for result in results), sum(not result["passed"] for result in results), len(trouble)))
+	return 2 if trouble else 0 if all(result["passed"] for result in results) else 1
+
+
+def findAzure(args):
+	"""Write a list of the appliances this account can see in Azure."""
+	target = Path(args.find_azure)
+	if target.exists() and not args.force:
+		raise gates.SettingsError("%s already exists. Add --force to replace it." % target)
+	found, trouble = azure.discover(azure.Client(), lambda text: print("  " + text, file=sys.stderr))
+	for line in trouble:
+		print("Not read: " + line, file=sys.stderr)
+	if not found:
+		print("No appliances found. The account needs the Reader role on the subscriptions.")
+		return 2 if trouble else 0
+	target.write_text(azure.asList(found), encoding="utf-8")
+	print("%s in %s. Check them with --devices %s" % (gates.plural(len(found), "appliance"), target, target))
+	return 2 if trouble else 0
 
 
 def writeJson(args, value):
@@ -323,7 +405,14 @@ def parse():
 	parser.add_argument("--config", metavar="FILE", help="use this settings file instead of gates.json")
 	parser.add_argument("--simulate", metavar="FILE", help="check a made-up system from a scenario file instead of this one")
 	parser.add_argument("--remote", metavar="HOST", help="check another system by host name or IP address, over SSH or PowerShell remoting. Also user@host and host:port")
-	parser.add_argument("--user", metavar="NAME", default="", help="with --remote: the account to sign in with there")
+	parser.add_argument("--user", metavar="NAME", default="", help="with --remote or --device: the account to sign in with there")
+	parser.add_argument("--device", metavar="HOST", help="check a network device or appliance by host name or IP address. With --devices: the name of one entry in that list")
+	parser.add_argument("--kind", metavar="MAKE", default="auto", choices=["auto", *platforms.KINDS], help="with --device: what it is, one of %(choices)s. auto works over SSH and SNMP")
+	parser.add_argument("--via", metavar="WAYS", default="", help="with --device: how to reach it: api, ssh or snmp, or several with commas, best first")
+	parser.add_argument("--fingerprint", metavar="SHA256", default="", help="with --device: the certificate of its API that you compared and trust")
+	parser.add_argument("--azure", metavar="RESOURCE-ID", help="also look at this device from the Azure side. Without --device: only from there")
+	parser.add_argument("--devices", metavar="FILE", help="check every device in a list, see devices.example.ini")
+	parser.add_argument("--find-azure", metavar="FILE", help="write a list of the appliances, firewalls and gateways in your Azure subscriptions, then stop")
 	parser.add_argument("--update-cves", action="store_true", help="download the CVE list (contacts nvd.nist.gov and www.cisa.gov), then stop")
 	parser.add_argument("--import-cves", metavar="FILE", help="load a CVE list made on another computer, then stop")
 	return parser.parse_args()
@@ -349,7 +438,7 @@ def main():
 		if stream is not None:
 			# a program name in another alphabet mustn't stop a run whose output goes to a file
 			stream.reconfigure(errors="replace") if stream.isatty() else stream.reconfigure(encoding="utf-8", errors="replace")
-	busy = args.cli or args.guide or args.open or args.update_cves or args.import_cves or args.scheduled or args.collect or args.json == "-"
+	busy = args.cli or args.guide or args.open or args.update_cves or args.import_cves or args.scheduled or args.collect or args.json == "-" or args.device or args.devices or args.azure or args.find_azure
 	try:
 		args.ini = outputs.load(args.settings)
 		if args.ini["log_folder"]:

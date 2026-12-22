@@ -10,6 +10,7 @@ from contextlib import closing
 from pathlib import Path
 
 import cve_feed
+import platforms
 
 MAP_FILE = Path(__file__).with_name("software_map.json")
 VERSION = re.compile(r"\d+(?:\.\d+)+[a-z]?|\d+")
@@ -118,6 +119,44 @@ def lookup(db, ids, version, build=None):
 			else:
 				unsure[name] = cve
 	return sure, {name: cve for name, cve in unsure.items() if name not in sure}
+
+
+def acceptedCves(lines):
+	"""{CVE number: reason} from the settings."""
+	accepted = {}
+	for line in lines:
+		mark = re.match(r"(CVE-\d{4}-\d{4,})[\s:,-]*(.*)", line, re.IGNORECASE)
+		if mark:
+			accepted[mark.group(1).upper()] = mark.group(2) or "no reason given"
+	return accepted
+
+
+def scanNetwork(path, name, version, model):
+	"""(sure, unsure) CVEs of a network device's software, or None when the list doesn't know it.
+	Unsure are the ones that name other models, an extra module, or nothing that can be compared."""
+	sure, unsure, known = {}, {}, False
+	with closing(cve_feed.openList(path)) as db:
+		for number, cpe in enumerate(platforms.CPES.get(name, [])):
+			ids = [row[0] for row in db.execute("select id from products where vendor=? and product=?", tuple(cpe.split(":")))]
+			known = known or bool(ids)
+			hits, open = lookup(db, ids, version)
+			for product in ids:
+				# a record for certain models only counts for sure when this is one of them
+				for cve, models in db.execute("select c.name, h.models from hardware h join cves c on c.id=h.cve where h.product=?", (product,)):
+					if cve in hits and not any(sameModel(model, item) for item in models.split("\n")):
+						open[cve] = hits.pop(cve)
+			if name == "Check Point Gaia" or number and name == "F5 BIG-IP":
+				# hotfixes don't show in the version there, and not every BIG-IP runs every module
+				open, hits = open | hits, {}
+			sure |= hits
+			unsure |= open
+	return (sure, {cve: item for cve, item in unsure.items() if cve not in sure}) if known else None
+
+
+def sameModel(model, listed):
+	"""C9300-48P is one of the catalyst_9300 models."""
+	mine, theirs = ({part for part in re.findall(r"\d{2,}", text)} for text in (model, listed))
+	return bool(squash(model)) and (squash(listed).endswith(squash(model)) or squash(model).startswith(squash(listed)) or bool(theirs) and theirs <= mine)
 
 
 def windowsProduct(info):
