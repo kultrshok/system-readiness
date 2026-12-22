@@ -215,6 +215,28 @@ def story():
 		para("Copy <b>devices.example.ini</b> to devices.ini, fill in your devices, and run them all. No passwords in that file: they come from environment variables, or the tool asks."),
 		code("./system-readiness.sh --devices devices.ini --json all.json")]
 
+	s += [PageBreak(), Paragraph("See them all at once", H1),
+		para("One green system tells you nothing about the other forty. Every system you check goes on a list by itself. Press <b>Dashboard</b> and you see where they all are."),
+		picture("dashboard.png", "Thirty made-up systems. Rest the mouse on a bar for the numbers, click it to see those systems.", WIDTH * 0.8)]
+	s += bullets("<b>Where they are:</b> by block, by kind or by operating system. Two clicks: the button, then the bar.",
+		"<b>What fails most:</b> fix the top one first. It clears the most systems.",
+		"<b>Over time:</b> is it getting better or worse?",
+		"\"Couldn't be checked\" means the last try didn't get through. It's not a pass, whatever the check before that said.")
+	s += [PageBreak(), Paragraph("Work with the list", H1),
+		picture("dashboard-list.png", "One click on Databases. Pick a system to see what's wrong and how to fix it.", WIDTH * 0.85),
+		Paragraph("Make your own blocks", H2),
+		para("Mark systems with Ctrl or Shift, press <b>Put in a block</b> and give it a name. Lots of systems? Let their names do the work, in settings.ini:"),
+		code("[blocks]\nWeb servers = web*, www*\nBranch office = 10.20.0.0/16, br-*"),
+		Paragraph("Reports for other tools", H2),
+		para("Press <b>Save reports</b>, or let a daily task run <font face='Courier'>--export FOLDER --force</font>."),
+		table((0.24, 0.76), ("File", "What it's for"),
+			("dashboard.html", "The charts and the list on one page. Send it to a manager, it opens in any browser."),
+			("systems.csv", "One line per system, for spreadsheets and other tools."),
+			("findings.csv", "One line per problem, ready for a ticket system."),
+			("systems.md", "Everything as Markdown, for a wiki.")),
+		para("Have older checks, or reports from Group Policy? <b>Add reports</b> puts a whole folder on the list. A team can share one list: set <b>systems_folder</b> in settings.ini to a share."),
+		para("<b><font color='#B91C1C'>This is confidential.</font></b> The list and every report from it say what's wrong with each of your systems. To an attacker that's a shopping list. Keep the folder and the files to people who need them. The tool sends them nowhere.")]
+
 	s += [PageBreak(), Paragraph("Run it everywhere", H1),
 		para("One system is good. All of them is better. Group Policy can run the checks every day on every computer, and the reports land in one folder. The steps are in <b>gpo/README.md</b>, from the shares to the policy."),
 		para("Then make one overview:"),

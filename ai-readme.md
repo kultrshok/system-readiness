@@ -34,6 +34,8 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 | `azure.py` | Azure Resource Manager, GET only: sign-in, `Appliance`, `discover()` |
 | `outputs.py` | `settings.ini`, the JSON and CSV formats, delivery of reports, `last.json` |
 | `fleet.py` | `--collect`: one overview of a folder of reports |
+| `systems.py` | The list of every checked system: one JSON file each, the CSV and Markdown reports |
+| `dashboard.py` | Counts for the charts, and the web page. `systems_window.py` draws the same numbers in the window |
 | `certificate.py`, `pdf_writer.py` | PDFs |
 | `history.py`, `past_checks.py` | Saved base64 records and their window |
 | `window.py`, `gate_editor.py`, `widgets.py` | The window |
@@ -65,6 +67,11 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 - `gates.about()` keeps the gates for computers and those for network devices apart. Without any network gate in `gates.json` the standard ones are used.
 - SNMPv3 encryption is AES-128 in plain Python, checked against the published numbers. No DES, no MD5, no AES-256: there's no one standard for that last one.
 
+- `systems.py`: a name isn't enough to tell systems apart, see `differ()`. Merging two systems could hide a blocked one behind a passed one. In doubt there are two entries.
+- A failed connection to a typed address only marks a system that's already on the list. Only names from a list of devices are added as new.
+- Results from simulations never go on the list. The tests take the mark off.
+- Chart colors are in `dashboard.COLORS`. Red beside the darker amber of the chips is hard to tell apart when color blind, that's why the charts use a lighter one.
+
 ## Foundry app
 
 `foundry/app`, built from CrowdStrike's published samples and never validated in a tenant. The CLI needs a sign-in for that. Don't guess action ids or field names of platform actions: the ones used here come from the samples. Sleep and collection writes were left out for that reason.
@@ -78,6 +85,7 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 
 ## Changelog
 
+- **0.4.0:** a list of every checked system, a dashboard with charts and blocks, and reports as web page, CSV and Markdown.
 - **0.3.0:** network devices over SSH, API or SNMP, and appliances in Azure, with 15 gates of their own.
 - **0.2.0:** Zscaler gate. Tells workstations and servers apart, and checks Cloudflare on servers only.
 - **0.1.1:** wording for a public release. No change in how it works.

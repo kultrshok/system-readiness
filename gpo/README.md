@@ -84,6 +84,14 @@ You get `overview.html` to read and `overview.csv` for a spreadsheet, worst firs
 Get-ADComputer -Filter 'Enabled -eq $true' | Select-Object -ExpandProperty Name | Set-Content computers.txt
 ```
 
+Rather have charts? Add the reports to the list and open the dashboard page:
+
+```
+runtime\python.exe tools\readiness.py --add-reports \\server\ReadinessReports --export C:\Reports --force
+```
+
+`dashboard.html` shows them all in charts, `systems.csv`, `findings.csv` and `systems.md` are for other tools. The same list is under **Dashboard** in the window. It says what's wrong with every computer, so keep `C:\Reports` and the list to the people who need them.
+
 Want to look at one computer? In the window: **Past checks**, **Open folder**.
 
 ## If nothing arrives

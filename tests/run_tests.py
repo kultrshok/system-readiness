@@ -37,6 +37,7 @@ import system_access
 
 sys.path.insert(0, str(ROOT / "tests"))
 from network_tests import *
+from systems_tests import *
 
 SCENARIOS = ROOT / "tests" / "scenarios"
 PLAIN = ROOT / "tests" / "settings.ini"

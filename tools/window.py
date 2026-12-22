@@ -21,6 +21,8 @@ import past_checks
 import platforms
 import remote
 import system_access
+import systems
+import systems_window
 from widgets import CARD, INK, LINE, NAVY, PAGE, Card, Scroller, Tip, YesNo, follow, styles
 
 TITLE = "System Readiness"
@@ -43,7 +45,7 @@ class Window:
 		root.title(TITLE + (" (SIMULATION)" if system.simulated else ""))
 		root.configure(background=PAGE)
 		root.minsize(760, 560)
-		root.geometry("980x%d" % min(820, root.winfo_screenheight() - 90))
+		root.geometry("%dx%d" % (min(1060, root.winfo_screenwidth() - 40), min(820, root.winfo_screenheight() - 90)))
 		root.protocol("WM_DELETE_WINDOW", self.close)
 		for name in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
 			root.bind_all(name, self.wheel)
@@ -89,6 +91,9 @@ class Window:
 		self.saveButton.pack(side="left", padx=8)
 		self.pastButton = ttk.Button(bar, text="Past checks", command=self.openPast)
 		self.pastButton.pack(side="left")
+		self.systemsButton = ttk.Button(bar, text="Dashboard", command=self.openSystems)
+		self.systemsButton.pack(side="left", padx=8)
+		Tip(self.systemsButton, "Every system you've checked, in charts: what's ready, what isn't, and where. Reports for other tools are there too.")
 		Tip(self.runButton, "Checks this system against every gate below. It only looks. Nothing gets installed or changed.")
 		self.saveTip = Tip(self.saveButton, "")
 		Tip(self.pastButton, "Every run is saved on this computer. Go back to any machine's checks and certificate here.")
@@ -227,9 +232,20 @@ class Window:
 		fields["host"].focus_set()
 		self.form = box, fields, go
 
+	def reach(self, name, address, opener):
+		"""Open a connection. A system on the list that can't be reached any more gets a note there."""
+		try:
+			return opener()
+		except device_api.UnknownCertificate:
+			# the person is asked about it next
+			raise
+		except remote.ConnectError as error:
+			systems.quietly(systems.rememberMissed, self.args.ini, [(name, address, str(error))])
+			raise
+
 	def connect(self, host, user):
 		def job(say):
-			system = remote.open(host, user, window=True)
+			system = self.reach(host, host, lambda: remote.open(host, user, window=True))
 			return system, system_access.facts(system)
 		self.work("Connecting to %s. If it needs a password, a sign-in window opens." % host, job, lambda found: self.use(*found))
 
@@ -247,7 +263,7 @@ class Window:
 		self.lastEntry = entry
 
 		def job(say):
-			system = network.open(entry, self.secrets, window=True)
+			system = self.reach(entry["name"], entry["host"] or entry["azure"], lambda: network.open(entry, self.secrets, window=True))
 			return system, system_access.facts(system)
 		self.work("Connecting to %s. If it needs a password, a sign-in window opens." % entry["name"], job, lambda found: self.use(*found))
 
@@ -358,6 +374,7 @@ class Window:
 			"Saves a PDF with everything that's blocked, why it matters and how to fix it." if failed else
 			"Saves the passing certificate as a PDF." if passed else "Comes alive after a run: the certificate if this system passes, a fix list if it doesn't.")
 		self.pastButton.configure(state="disabled" if self.busy else "normal")
+		self.systemsButton.configure(state="disabled" if self.busy else "normal")
 		self.otherButton.configure(state="disabled" if self.busy else "normal")
 		self.editButton.configure(state="disabled" if self.busy else "normal")
 		for button in self.feedButtons:
@@ -501,6 +518,7 @@ class Window:
 		except OSError as error:
 			crash_log.record("The run couldn't be saved to the history", error)
 			saved = "This run couldn't be saved under Past checks: the folder is read-only."
+		saved = systems.quietly(systems.remember, self.args.ini, result, systems.addressOf(self.system, result)) or saved
 		count = len(gates.warnings(result))
 		if result["passed"]:
 			self.verdict.configure(text="Passed" + (", " + gates.plural(count, "warning") if count else ""), background="#15803D")
@@ -562,6 +580,13 @@ class Window:
 			return
 		self.main.pack_forget()
 		self.editor = past_checks.PastChecks(self.root, self.closeEditor)
+		self.editor.frame.pack(fill="both", expand=True)
+
+	def openSystems(self):
+		if self.busy:
+			return
+		self.main.pack_forget()
+		self.editor = systems_window.Systems(self.root, self.args.ini, self.closeEditor)
 		self.editor.frame.pack(fill="both", expand=True)
 
 	def closeEditor(self, saved):

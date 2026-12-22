@@ -1,4 +1,4 @@
-# System Readiness 0.3.0
+# System Readiness 0.4.0
 
 Checks a Windows or Linux system, a network device or a cloud appliance against a set of gates before it goes to work, tells you why anything failed and how to fix it, and writes a certificate when it passes.
 
@@ -16,6 +16,7 @@ Nothing to install, no admin rights, no dependencies. It only looks. It never ch
 | A switch, router or firewall | **Another system**, pick the make. Or `--device core-sw01 --kind cisco-ios --user me` |
 | An appliance in Azure | The same, with its Azure resource ID. **Find in Azure** or `--find-azure azure-devices.ini` lists them all |
 | All your network devices | Copy `devices.example.ini` to `devices.ini`, fill it in, then `--devices devices.ini` |
+| See all your systems at once | **Dashboard** in the window, or `--systems` |
 | From a share or a stick | Start it from there. Several computers can use one copy at the same time |
 | Every computer you have | Group Policy, see `gpo/README.md` |
 | CrowdStrike Fusion SOAR | The Foundry app, see `foundry/README.md` in the source or its own download |
@@ -83,6 +84,28 @@ SNMP (v2c, or v3 with SHA and AES-128) works as an extra way in for every make e
 - **Azure:** your `az login` sign-in, or an app registration in `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`. The Reader role is enough. `AZURE_CLOUD` can be `public`, `usgov` or `china`. Appliances in AWS or Google Cloud are checked by their address, without the cloud side. Scale sets and Virtual WAN appliances aren't read yet.
 - **CVEs:** the first check of a network device downloads the whole CVE list once, about 300 MB. The list knows no Meraki and little about Arista and Check Point. Read the maker's page for those. Can't check a make? Name it under **Makes to leave out**, and the report says so.
 - `gates.json` from an earlier version keeps working. Network devices then get the standard network gates.
+
+## All your systems at once
+
+Every system you check goes on a list by itself. **Dashboard** shows that list in charts: how many are ready, where the problems are, which gates fail most, and how it went over the last weeks. Click a bar to see the systems behind it, click a system to see what's wrong and how to fix it.
+
+- **Blocks** are groups you name, such as Web servers or Branch office. Mark systems in the list and press **Put in a block**, or give the names a pattern under `[blocks]` in `settings.ini`.
+- **One list for a team:** set `systems_folder` in `settings.ini` to a share. Otherwise it's the `systems` folder beside the tool. `keep_systems = no` turns it off, `--no-save` skips one run.
+- **Checked before this version, or by Group Policy?** `--add-reports FOLDER`, or **Add reports**, puts saved checks on the list: the `history` folder, or the share with the reports.
+- A system that can't be reached any more shows up as "Couldn't be checked", not as passed. Simulations stay off the list.
+- Two systems with the same name but different addresses are two systems. One that you reach by name one day and by IP address the next can show up twice. Remove the one you don't need, or use `--forget NAME`.
+- **It's confidential.** The list and its reports say what's wrong with every system. Nothing is sent anywhere, so who can read them is up to where you put them.
+
+**Save reports** or `--export FOLDER` writes four files. Add `--force` to replace the ones from last time, for example in a daily task.
+
+| File | For |
+|---|---|
+| `dashboard.html` | People. The charts and the list on one page that works without internet |
+| `systems.csv` | Other tools. One line per system: `status` (`passed`, `warnings`, `blocked`, `unreached`), `system`, `address`, `block`, `os`, `role`, `checked`, `days_old`, `old`, `blocked_count`, `warning_count`, `blocked`, `warnings`, `first_checked`, `last_passed`, `reached_over`, `error` |
+| `findings.csv` | Ticket systems. One line per problem: `system`, `address`, `severity`, `gate_id`, `gate`, `finding`, `details`, `fix`, `checked` |
+| `systems.md` | Wikis and chat. The same as Markdown, with the steps to fix each problem |
+
+The CSV files are UTF-8 with a byte order mark, so Excel opens them right. Columns are only added, never renamed. `--systems --json -` gives the list as JSON. `--max-age 30` marks checks older than 30 days as old. Exit code: 0 when every system passed, 1 when not.
 
 ## Good to know
 
