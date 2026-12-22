@@ -11,7 +11,7 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 - **Only looks.** No command that changes the checked system. A test reads every command in `platforms.py`. Commands from a gate go through `device_shell.onlyLooks()`.
 - **Tested on made-up systems only** (`SimSystem`, `tests/scenarios`). Real machines: `REAL-TEST.md`.
 - Every error is trapped and logged with `crash_log.record()`. Never overwrite a file without asking.
-- Text for people: short, spoken, a security trainer's voice. Say why, then the steps.
+- Text for people: short, spoken, a security trainer's voice. Say why, then the steps. The user guide is gentler: no jargon, every technical word explained.
 - Tabs, camelCase, comments on their own line. Versions x.y.z.
 
 ## Files in tools/
@@ -85,7 +85,7 @@ Read this, then README.md, before changing the code. Update both and VERSION wit
 
 ## Changelog
 
-- **0.4.0:** a list of every checked system, a dashboard with charts and blocks, and reports as web page, CSV and Markdown. Clearer window: the screens are tabs along the top, everything works with the keyboard, and sizes follow the screen's text size.
+- **0.4.0:** a list of every checked system, a dashboard with charts and blocks, and reports as web page, CSV and Markdown. Clearer window: the screens are tabs along the top, everything works with the keyboard, and sizes follow the screen's text size. User guide rewritten in plain words, with a part on sign-ins and on what goes where.
 - **0.3.0:** network devices over SSH, API or SNMP, and appliances in Azure, with 15 gates of their own.
 - **0.2.0:** Zscaler gate. Tells workstations and servers apart, and checks Cloudflare on servers only.
 - **0.1.1:** wording for a public release. No change in how it works.

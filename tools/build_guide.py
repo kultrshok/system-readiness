@@ -88,214 +88,320 @@ def footer(page, doc):
 	page.restoreState()
 
 
+def part(title, text):
+	"""The first words of a part, in a quiet box."""
+	return Table([[Paragraph("<b>%s</b><br/>%s" % (title, text), BODY)]], colWidths=[WIDTH], spaceAfter=10, style=TableStyle([
+		("BACKGROUND", (0, 0), (-1, -1), SOFT), ("LINEBEFORE", (0, 0), (0, -1), 4, NAVY), ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12), ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+
+
+class Guide(BaseDocTemplate):
+	"""Remembers on which page every chapter starts, so the first page can say so."""
+	pages = {}
+
+	def afterFlowable(self, flowable):
+		if getattr(flowable, "style", None) is H1:
+			title = flowable.getPlainText()
+			self.pages[title] = self.page
+			self.canv.bookmarkPage(title)
+			self.canv.addOutlineEntry(title, title)
+
+
+def at(title):
+	return "%s, <a href='#%s' color='#1D4ED8'>page %s</a>" % (title, title, Guide.pages.get(title, "00"))
+
+
 def story():
 	s = [NextPageTemplate("page"), PageBreak()]
-	s += [Paragraph("What is this?", H1),
-		para("Attackers don't break in through your best system. They walk in through the one somebody forgot. This tool checks one system, one gate at a time, before it goes to work."),
-		para("Every gate ends in one of three ways:"),
+	# ------------------------------------------------------------ welcome
+	s += [Paragraph("Welcome", H1),
+		para("This tool gives a computer a check-up before it goes to work. It looks at a short list of things, tells you what it found, and explains how to fix what isn't right. When everything important is in order, it writes a certificate."),
+		para("<b>You can't break anything with it.</b> It only looks. It doesn't install, change or remove anything on the computer you check."),
+		para("Each thing on the list is called a <b>gate</b>. Every gate ends in one of these ways:"),
 		table((0.2, 0.8), ("Result", "What it means"),
-			("<b><font color='#15803D'>Pass</font></b>", "Checked, and it's good."),
-			("<b><font color='#B45309'>Warning</font></b>", "You still get your certificate, but the warning is printed on it."),
-			("<b><font color='#B91C1C'>Red</font></b>", "Blocked. No certificate until it's fixed. The tool tells you why and walks you through the fix.")),
-		para("<b>If it can't check something, that counts as failed.</b> \"I couldn't look\" is not the same as \"it's fine\"."),
-		para("The tool only looks. It doesn't install, change or fix anything on the system. The fixing is yours."),
-		Paragraph("What you need", H2)]
-	s += bullets("Windows 10, 11 or Server 2016 and later, 64-bit. Or a 64-bit Linux: Red Hat and its relatives, Debian, Ubuntu, Amazon Linux, Fedora or SUSE.",
-		"Nothing to install and no admin rights. A few of the <i>fixes</i> need admin. Those steps say so.",
-		"Internet access helps, so the CVE list is fresh. No internet? See \"No internet on that system\" near the end.")
+			("<b><font color='#15803D'>Pass</font></b>", "All good. Nothing to do."),
+			("<b><font color='#B45309'>Warning</font></b>", "Worth fixing when you can. You still get the certificate, and the warning is printed on it."),
+			("<b><font color='#B91C1C'>Red</font></b>", "This needs fixing first. There's no certificate until it's done. The tool shows you the steps."),
+			("<b>N/A</b>", "This gate isn't meant for this kind of computer. That's fine.")),
+		para("If the tool can't check something, it counts that as red. It would rather ask you to look twice than tell you something is fine when it doesn't know."),
+		Paragraph("Where do I start?", H2),
+		table((0.5, 0.5), ("I want to...", "Go to"),
+			("Check the computer in front of me", at("Check a Windows computer") + "<br/>" + at("Check a Linux computer")),
+			("Understand a red gate and fix it", at("Something is red")),
+			("Check a computer somewhere else", at("Check another computer")),
+			("See how all our computers are doing", at("See them all at once")),
+			("Know where names and passwords are needed", at("Where a sign-in is needed")),
+			("Set it up for the whole organization", at("What goes where"))),
+		para("New here? Read as far as \"Your certificate\". That's all most people need. Part two is for the person who sets it up for everybody.")]
 
-	s += [PageBreak(), Paragraph("Run it on Windows", H1)]
-	s += steps("Unzip the whole folder somewhere you can write to, such as your Documents folder. Don't run it from inside the zip.",
-		"Double-click <b>System Readiness.cmd</b>.",
-		"On a server, answer the question at the top: is it internet facing? Not sure? Ask the network team. Don't guess.",
-		"Press <b>Run checks</b>. The first run can take a few minutes, because Windows Update takes its time.",
-		"Red or warning? Press <b>How to fix it</b> on that gate and follow the steps. Then run the checks again.",
-		"All clear? Press <b>Save certificate</b>.")
-	s += [Spacer(1, 6), picture("start.png", "Rest the mouse on anything for a hint. Here it explains what \"internet facing\" means.", WIDTH * 0.88),
-		para("Want to practice first? <b>Try a Simulation.cmd</b> opens the tool on a made-up server that fails most gates. Your own computer isn't checked. The yellow bar tells you it's a simulation.")]
+	# ------------------------------------------------------------ part one
+	s += [PageBreak(), Paragraph("Check a Windows computer", H1),
+		part("Part one: using it", "Set aside ten minutes for the first time. You don't have to install anything or be an administrator.")]
+	s += steps("Get the file that ends in <b>windows-x64.zip</b>. Right-click it, choose <b>Extract All</b>, and pick a place you'll find again, such as Documents.",
+		"Open the new folder and double-click <b>System Readiness.cmd</b>. A window opens.",
+		"Is there a question at the top? Answer it. \"Internet facing\" means that people out on the internet can reach this computer, like a website. Not sure? Ask the people who look after your network. It's better to ask than to guess.",
+		"Press <b>Run checks</b>. This can take a few minutes. You can keep working.",
+		"Everything in order? Press <b>Save certificate</b>. Something red? That's what the next page is for.")
+	s += [Spacer(1, 6), picture("start.png", "Rest the mouse on almost anything and a short explanation appears.", WIDTH * 0.84),
+		para("<b>Want to try it first?</b> Double-click <b>Try a Simulation.cmd</b>. It shows a made-up computer with plenty of problems, so you can press every button without checking anything real. A yellow bar reminds you that it's practice.")]
 
-	s += [PageBreak(), Paragraph("Something's red. Now what?", H1),
-		para("Good. You found it before somebody else did. Every red gate and every warning tells you three things: why it matters, what was found, and how to fix it."),
-		picture("fix-steps.png", "How to fix it on the Known CVEs gate. Steps in order, links at the end.", WIDTH * 0.85)]
-	s += bullets("<b>Copy steps</b> puts the steps on the clipboard, ready for a ticket.",
-		"<b>Save fix list</b> writes everything that's open to one PDF. Hand it to whoever does the work.",
-		"Steps marked (admin) need admin rights. Don't have them? That's what the fix list is for.",
-		"Start with anything marked <b>exploited</b>. Attackers are using it right now.")
+	s += [PageBreak(), Paragraph("Something is red", H1),
+		para("That's all right. Finding it is the whole point. Every red gate and every warning tells you three things: why it matters, what was found, and how to fix it."),
+		picture("fix-steps.png", "The steps are in order. Links for more help are at the end.", WIDTH * 0.82)]
+	s += steps("Press <b>How to fix it</b> on the gate, and follow the steps from the top.",
+		"A step says <b>(admin)</b>? It needs someone with administrator rights. If that isn't you, press <b>Save fix list</b> and send them that file. It has everything they need.",
+		"When it's fixed, press <b>Run checks</b> again.")
+	s += [para("More than one red gate? Start with anything marked <b>exploited</b>. Those are the ones being used by attackers today. After that, the order doesn't matter."),
+		para("<b>Copy steps</b> copies the steps of one gate, so you can paste them into an email or a ticket.")]
 
-	s += [PageBreak(), Paragraph("Run it on Linux", H1), para("Unpack it and start it. Use the arm64 file on ARM systems, such as AWS Graviton."),
+	s += [PageBreak(), Paragraph("Check a Linux computer", H1),
+		para("Use the file that ends in <b>linux-x64.tar.gz</b>. For computers with an ARM processor, such as AWS Graviton, use <b>linux-arm64.tar.gz</b>. Open a terminal where the file is and type these three lines, one at a time:"),
 		code("tar xzf SystemReadiness-%s-linux-x64.tar.gz\ncd SystemReadiness-%s-linux-x64\n./system-readiness.sh" % (VERSION, VERSION)),
-		para("With a desktop, you get the same window as on Windows. On a server without a screen, it walks you through in the terminal: it asks the questions, runs the checks, then takes you through the fixes one at a time. The commands match the distribution it's running on."),
-		picture("terminal.png", "A made-up Amazon Linux server. Press Enter for the next problem, or q to stop.", WIDTH * 0.72)]
-	s += bullets("Want the walk-through even with a desktop? <font face='Courier'>./system-readiness.sh --guide</font>",
-		"You don't need root. Two things can only be seen by root, though: the health of the CrowdStrike sensor and, on some systems, the package list. If the tool needs it, it tells you.",
-		"Text in the window looks blocky? The tool is using its own Python. Install your distribution's python3-tk (or python3-tkinter) package and it looks better. Or use --guide.")
-	s += [Paragraph("Which commands it uses to look", H2),
-		table((0.42, 0.58), ("Distribution", "How it finds open updates"),
-			("Red Hat, Rocky, Alma, Oracle, CentOS, Fedora", "dnf updateinfo (yum on version 7)"),
-			("Debian, Ubuntu", "apt, a dry run that changes nothing"),
-			("Amazon Linux 2023", "dnf updateinfo with <i>--releasever=latest</i>. Without that, Amazon Linux says \"nothing to do\" while fixes are waiting."),
-			("Amazon Linux 2", "yum updateinfo"),
-			("SUSE, openSUSE", "zypper list-patches"))]
+		para("Is there a screen with a desktop? You get the same window as on Windows. On a server without one, the tool talks you through it in the terminal. It asks a question, waits for your answer, and shows one problem at a time."),
+		picture("terminal.png", "A made-up server. Press Enter for the next problem, or q to stop.", WIDTH * 0.72)]
+	s += bullets("Prefer to be talked through it, even with a desktop? Type <font face='Courier'>./system-readiness.sh --guide</font>",
+		"You don't need to be root, the Linux administrator. A few things can only be seen by root. If that's so, the tool tells you.",
+		"It knows Red Hat and its relatives, Debian, Ubuntu, Amazon Linux, Fedora and SUSE, and gives you the right commands for each.")
 
-	s += [PageBreak(), Paragraph("What it checks", H1),
-		para("A suite of common tools was selected as a draft. Use something else? Swap it under Edit gates."),
-		table((0.19, 0.12, 0.69), ("Gate", "If it fails", "What it looks at"),
-			("<b>CrowdStrike agent</b>", "Red", "Is the Falcon sensor installed and running? On Linux with root, also whether it has an agent ID and isn't in reduced functionality mode."),
-			("<b>System updates</b>", "Red", "Security updates waiting, a restart that's still needed, and whether the operating system is still supported. Other updates are a warning."),
-			("<b>Known CVEs</b>", "Red", "Windows: every installed program is compared with the national CVE list (NVD) and the CISA list of CVEs that attackers are using. Linux: the distribution's own security advisories."),
-			("<b>Cloudflare</b>", "Red", "Servers only. Is the system internet facing? If so, is Cloudflare set up? Then it checks: the public name has to point to Cloudflare, or the Cloudflare tunnel on this system has to be connected. Said to be done but can't be confirmed is a warning."),
-			("<b>Zscaler agent</b>", "Red", "Is the Client Connector installed and its tunnel service running? Installed but stopped is a warning."),
-			("<b>Tanium agent</b>", "Red", "Is the client installed? Installed but stopped is a warning."),
-			("<b>Cribl agent</b>", "Warning", "Is it installed and running?")),
-		para("Everything in the \"If it fails\" column can be changed. See Edit gates."),
-		Paragraph("Workstation or server?", H2),
-		para("The tool works it out and shows it behind the operating system. A workstation skips the Cloudflare gate. Windows says which one it is. On Linux the tool goes by the edition, the kind of computer and whether it starts with a desktop. In doubt it's a server, because servers get more checks. Under Edit gates you pick which kind each gate is for."),
+	s += [PageBreak(), Paragraph("What it looks at", H1),
+		para("A suite of common tools was selected as a draft. If you use something else, the list can be changed. See \"Change the gates\" in part two."),
+		table((0.21, 0.13, 0.66), ("Gate", "If it isn't right", "What it asks"),
+			("<b>CrowdStrike agent</b>", "Red", "Is the security program that watches for attacks installed, and is it running?"),
+			("<b>System updates</b>", "Red", "Are the security updates installed? Is it still waiting for a restart? Does its maker still support this version?"),
+			("<b>Known CVEs</b>", "Red", "Does a program on it have a security problem that's publicly known? A CVE is the number such a problem gets."),
+			("<b>Cloudflare</b>", "Red", "Servers only. If people on the internet can reach it, is Cloudflare standing in front of it as protection?"),
+			("<b>Zscaler agent</b>", "Red", "Is the program that makes web traffic safer installed? If it's there but not running, that's a warning."),
+			("<b>Tanium agent</b>", "Red", "Is the program that IT manages computers with installed? If it's there but not running, that's a warning."),
+			("<b>Cribl agent</b>", "Warning", "Is the program that sends on the logs installed and running?")),
+		para("The tool sees by itself whether it's on a workstation, somebody's own computer, or a server. A workstation skips the Cloudflare gate."),
 		Paragraph("What it can't see", H2)]
-	s += bullets("Programs that don't show up in the installed programs list, such as a portable copy in a folder.",
-		"Programs it can't match to the CVE list. It doesn't skip them quietly. It names them in a warning so you can check them by hand.",
-		"On Linux: containers, snap, flatpak and anything unpacked by hand under /opt.",
-		"A CVE nobody has published yet. A pass means ready today, not safe forever. Run it again next month.")
+	s += bullets("Programs that were copied into a folder and never installed.",
+		"Programs it doesn't recognize. It gives you their names in a warning, so you can look at them yourself.",
+		"On Linux: programs inside containers, snap or flatpak, or unpacked by hand.",
+		"Problems nobody has found yet. A pass means it's ready today. Check again next month.")
 
-	s += [PageBreak(), Paragraph("Your certificate", H1), para("No red gates? You've earned it. The certificate shows the system name, the operating system, the date, who ran the checks, every gate that passed, and any warnings. Warnings stay on it on purpose. Nobody should be surprised later."),
-		picture("certificate.png", "A certificate for a made-up system.", WIDTH * 0.85)]
+	s += [PageBreak(), Paragraph("Your certificate", H1), para("Nothing red? Then press <b>Save certificate</b>. You get a PDF with the name of the computer, the date, who ran the checks, and every gate that passed. Warnings are printed on it too, so nobody is surprised later."),
+		picture("certificate.png", "A certificate for a made-up computer.", WIDTH * 0.8)]
 
-	s += [PageBreak(), Paragraph("Come back to it later", H1),
-		para("Every run is saved by itself, blocked or passed, in the <b>history</b> folder next to the tool. One file per run, holding one long base64 string with the gate checks and the certificate inside. Can't write there? It goes in your user folder instead."),
-		picture("past-checks.png", "Past checks. Open one, save its certificate again, or open one that someone sent you as text.", WIDTH * 0.85)]
-	s += bullets("Moving to another computer? Copy the files in the history folder along.",
-		"On a server: <font face='Courier'>./system-readiness.sh --open history/FILE.txt</font>",
-		"<b>Base64 isn't encryption.</b> Anyone with the string can read it, and it lists what's wrong with that system. Treat it like the report it is.")
+	s += [PageBreak(), Paragraph("Find an earlier check", H1),
+		para("You don't have to save anything yourself. The tool keeps every check it does. Click <b>Past checks</b> at the top of the window to go back to one, or to save its certificate again."),
+		picture("past-checks.png", "Click a line on the left to see that check on the right.", WIDTH * 0.85)]
+	s += bullets("Did somebody send you a check? Use the buttons next to <b>Open from</b>: <b>Copied text</b> if you copied it from a message, <b>File</b> if you saved it.",
+		"The checks are in the folder named <b>history</b>, beside the tool. Moving to a new computer? Take that folder along.",
+		"<b>Please keep these files to yourself and the people who need them.</b> They list what's wrong with a computer. The text looks scrambled, but anyone can open it with this tool.")
 
-	s += [PageBreak(), Paragraph("Check another system", H1),
-		para("You don't have to stand in front of it. Press <b>Another system</b> and type its host name or IP address. For a computer, the tool finds out by itself how to get in. Network devices are on the next page."),
-		picture("another-system.png", "Pick what it is, then fill in where it is. Leave the user name empty to go in as yourself.", WIDTH * 0.72),
-		table((0.3, 0.7), ("The other system", "What it needs"),
-			("Linux", "Its SSH server running. Sign in with your key or password. Root sees everything, a normal user almost everything."),
-			("Windows, from Windows", "PowerShell remoting turned on, and an account that's an admin there. Use the host name if you can: Windows often refuses an IP address."),
-			("Windows, from Linux", "The OpenSSH server running on it.")),
-	]
-	s += bullets("Nothing gets copied to it and nothing stays behind.",
-		"The password is asked by Windows or by ssh. This tool never sees it on Windows, and never keeps it anywhere.",
-		"New system? ssh asks whether you trust its key. Compare it with what the admin gives you. A changed key means stop and ask.",
-		"In a terminal: <font face='Courier'>--guide --remote web01 --user admin</font>. Another SSH port: web01:2222.")
-	s += [Paragraph("Or run it from a share", H2),
-		para("Put the folder on a share or a stick and start it from there. Several computers can use one copy at the same time, with the same gates and the same CVE list. If the folder is read-only, reports go in your own user folder. A Linux system that can't start programs from the share? Copy the folder over.")]
-
-	s += [PageBreak(), Paragraph("Check a network device", H1),
-		para("Switches, routers and firewalls run for years without anyone looking. That's why attackers like them. Press <b>Another system</b>, pick the make, and choose how to reach it."),
-		table((0.14, 0.4, 0.46), ("Way in", "Works for", "What you need"),
-			("<b>SSH</b>", "Cisco IOS, IOS XE, NX-OS, IOS XR and ASA, Juniper, Arista, Palo Alto, Fortinet, Aruba, Check Point", "An account that may see the whole configuration. It doesn't have to change anything."),
-			("<b>API</b>", "Arista, Nexus, Palo Alto, Fortinet, F5, Meraki", "An API key, or a user name and password. They stay in memory and are gone when you close the tool."),
-			("<b>SNMP</b>", "Any make", "Version 3 with a password, or a community. It only tells the version and which ports are up, so most gates stay red.")),
-		picture("network-device.png", "A made-up switch that fails most gates.", WIDTH * 0.62)]
-	s += bullets("<b>It only types commands that look</b>, such as show and get.",
-		"The device shows a certificate nobody knows? The tool shows you its fingerprint. Compare it on the device before you say yes.",
-		"Out of the box no version is approved. Under Edit gates, Network: approved version, write down the ones you tested, such as cisco-ios 17.9.5.")
-	s += [PageBreak(), Paragraph("What it checks there", H1),
-		table((0.3, 0.12, 0.58), ("Network gate", "If it fails", "What it looks at"),
-			("<b>Approved version</b>", "Warning", "Is it at or above the version you approved for this make?"),
-			("<b>Known CVEs</b>", "Red", "Its software against the national CVE list and the list of CVEs that attackers use."),
-			("<b>Clock in sync</b>", "Red", "Does it follow a time server right now?"),
-			("<b>Logs sent to a server</b>", "Red", "Is there a log server? You can name the ones it has to use."),
-			("<b>Safe ways in</b>", "Red", "Telnet, plain HTTP and SNMP names like public. SNMP v2c with a name of its own is a warning."),
-			("<b>Central sign-in</b>", "Warning", "TACACS+, RADIUS, LDAP or SAML instead of accounts that only exist on the device."),
-			("<b>Configuration saved</b>", "Red", "Would it come back the same after a power cut?"),
-			("<b>Hardware and load</b>", "Red", "Power supplies, fans, sensors. A busy processor or full memory is a warning."),
-			("<b>Failover partner</b>", "Red", "If there's one, could it take over right now?")),
-		Paragraph("Appliances in Azure", H2),
-		para("A firewall in the cloud can be perfect inside and wide open around it. Fill in its Azure resource ID and the tool checks that side too. <b>Find in Azure</b> lists them all. The Reader role is enough."),
-		table((0.3, 0.12, 0.58), ("Azure gate", "If it fails", "What it looks at"),
-			("<b>Running and healthy</b>", "Red", "Power, setup, Resource Health, and the connections of a VPN gateway."),
-			("<b>No open management</b>", "Red", "Can the whole internet reach SSH, HTTPS and the like? It reads public addresses, load balancers and security rules."),
-			("<b>Traffic goes through it</b>", "Red", "IP forwarding on, and routes that lead to it."),
-			("<b>Survives a failure</b>", "Warning", "A partner in another zone, or more than one zone."),
-			("<b>Logs are kept</b>", "Red", "Azure Firewall, VPN gateway and Application Gateway: do the logs go anywhere?"),
-			("<b>Protection turned on</b>", "Red", "Threat intelligence on, web application firewall blocking, no Basic gateway.")),
-		Paragraph("All of them in one go", H2),
-		para("Copy <b>devices.example.ini</b> to devices.ini, fill in your devices, and run them all. No passwords in that file: they come from environment variables, or the tool asks."),
-		code("./system-readiness.sh --devices devices.ini --json all.json")]
+	s += [PageBreak(), Paragraph("Check another computer", H1),
+		para("You can check a computer without walking over to it. Click <b>Another system</b> at the top right, type its name, and press <b>Connect</b>. Then press <b>Run checks</b>, the same as always."),
+		picture("another-system.png", "Pick what it is and type its name. Rest the mouse on a field for help.", WIDTH * 0.72)]
+	s += bullets("Leave the user name empty to go in as yourself. If that isn't allowed, type an account that may sign in there.",
+		"You may be asked for a password. The tool doesn't write it down anywhere.",
+		"The first time, a Linux computer may ask whether you trust its key. That's its way to prove who it is. Ask its owner what the key should be. If the tool says a key has <b>changed</b>, stop and ask.",
+		"It doesn't connect? The other computer has to be set up to allow visitors. \"Where a sign-in is needed\" in part two says what that takes.",
+		"Nothing is copied to the other computer, and nothing stays behind.")
 
 	s += [PageBreak(), Paragraph("See them all at once", H1),
-		para("One green system tells you nothing about the other forty. Every system you check goes on a list by itself. Press <b>Dashboard</b> and you see where they all are."),
-		picture("dashboard.png", "Thirty made-up systems. Rest the mouse on a bar for the numbers, click it to see those systems.", WIDTH * 0.8)]
-	s += bullets("<b>Where they are:</b> by block, by kind or by operating system. Two clicks: the button, then the bar.",
-		"<b>What fails most:</b> fix the top one first. It clears the most systems.",
-		"<b>Over time:</b> is it getting better or worse?",
-		"\"Couldn't be checked\" means the last try didn't get through. It's not a pass, whatever the check before that said.")
+		para("Every computer you check is added to a list by itself. Click <b>Dashboard</b> to see how they're all doing."),
+		picture("dashboard.png", "Thirty made-up systems. Click a bar to see the ones behind it.", WIDTH * 0.78)]
+	s += bullets("<b>The big numbers</b> say how many are ready and how many need attention.",
+		"<b>Where they are</b> shows which group has the trouble.",
+		"<b>What fails most</b> shows what to fix first. The top one helps the most computers.",
+		"<b>Couldn't be checked</b> means the tool couldn't reach it last time. Don't read that as a pass.")
 	s += [PageBreak(), Paragraph("Work with the list", H1),
-		picture("dashboard-list.png", "One click on Databases. Pick a system to see what's wrong and how to fix it.", WIDTH * 0.85),
-		Paragraph("Make your own blocks", H2),
-		para("Mark systems with Ctrl or Shift, press <b>Put in a block</b> and give it a name. Lots of systems? Let their names do the work, in settings.ini:"),
+		para("Click <b>List</b> to see the names. Click a name to see what's wrong with it. Click the top of a column to sort. <b>Show all</b> brings everything back."),
+		picture("dashboard-list.png", "Only the databases. Everything about the one you clicked is on the right.", WIDTH * 0.82),
+		Paragraph("Put them in groups", H2),
+		para("Groups are called <b>blocks</b>, such as Web servers or Branch office. Click the systems you want, holding down Ctrl for more than one, and press <b>Put in a block</b>. Type a name, and that's it."),
+		Paragraph("Share a report", H2),
+		para("Press <b>Export reports</b> and pick a folder. You get four files:"),
+		table((0.24, 0.76), ("File", "Good for"),
+			("dashboard.html", "Showing somebody. It opens in any web browser."),
+			("systems.csv", "Excel. One line for each system."),
+			("findings.csv", "Excel or a ticket system. One line for each problem."),
+			("systems.md", "A wiki page.")),
+		para("<b><font color='#B91C1C'>Please treat this as confidential.</font></b> The list says what's wrong with each of your computers. That's useful to you, and just as useful to someone who wants to get in. Send it only to people who need it. The tool itself doesn't send it to anyone.")]
+
+	# ------------------------------------------------------------ part two
+	s += [PageBreak(), Paragraph("What goes where", H1),
+		part("Part two: setting it up for everybody", "This part is for the person who gets it going. You'll need help from whoever looks after your servers and accounts. Take it one step at a time. Each step is useful by itself, and you can stop after any of them."),
+		table((0.05, 0.25, 0.4, 0.3), ("", "What you want", "What goes where", "Who can help"),
+			("1", "<b>Check one computer at a time</b>", "The unzipped folder, on that computer. Or on a USB stick or shared folder that everybody can open.", "Nobody needed"),
+			("2", "<b>Check others from your desk</b>", "The folder on your own computer. Nothing on the others, but they have to allow you in.", "Whoever manages those computers"),
+			("3", "<b>One list for the team</b>", "A shared folder for the list. Its address goes in <b>settings.ini</b>.", "Whoever manages shared folders"),
+			("4", "<b>Every Windows computer, every day</b>", "The folder on a server, plus one rule in Group Policy. Nothing on the computers themselves.", "The Windows domain administrator"),
+			("5", "<b>Switches, routers, firewalls</b>", "The folder on one computer that can reach them, with a list of the devices.", "The network team"),
+			("6", "<b>Firewalls in Azure</b>", "Nothing in Azure. Only a sign-in that may look.", "The Azure administrator"),
+			("7", "<b>CrowdStrike workflows</b>", "The Foundry app in your Falcon account, and the folder where the computers can reach it.", "The Falcon administrator")),
+		para("<b>settings.ini</b> is a small text file in the tool's folder. Open it with Notepad. It explains every line. A line that starts with ; is switched off."),
+		Paragraph("Please start small", H2),
+		para("This is an early version. Checking one Windows 11 or Ubuntu computer was tried for real. Everything from step 3 on, and reaching a second Windows computer, was only tried on made-up systems so far. So begin with one test computer or device each time. <b>REAL-TEST.md</b> is a list you can tick off as you go."),
+		Paragraph("Write these down first", H2),
+		table((0.6, 0.4), ("Question", "Your answer"),
+			("Where does the tool's folder live?", "&nbsp;"), ("Where do the reports go?", "&nbsp;"), ("Who may read the reports?", "&nbsp;"), ("Who fixes what's red?", "&nbsp;"), ("Who looks at the dashboard, and on which day?", "&nbsp;"))]
+
+	s += [PageBreak(), Paragraph("Where a sign-in is needed", H1),
+		para("Checking the computer in front of you needs no sign-in at all. The rest does, because those systems shouldn't answer to just anybody."),
+		para("<b>One rule for all of them: never type a password or key into one of the tool's files.</b> Let the tool ask you, or use the way in the table."),
+		table((0.2, 0.42, 0.38), ("To check", "What you need", "Where it goes"),
+			("<b>This computer</b>", "Nothing", "Nowhere"),
+			("<b>A Windows computer somewhere else</b>", "An account that's an administrator there. PowerShell remoting has to be on. On most Windows servers it is. On others its administrator runs <font face='Courier'>Enable-PSRemoting</font>.", "Your own Windows sign-in is used. Or type another account under <b>User name there</b>, and Windows asks for its password."),
+			("<b>A Linux computer somewhere else</b>", "An account that may sign in with SSH, the usual way into Linux.", "Type the account under <b>User name there</b>. You're asked for the password, or your SSH key is used."),
+			("<b>A switch, router or firewall</b>", "An account or key that may look at all settings, but not change them. The network team makes it.", "Type the account in the window. The tool asks for the password or key and forgets it when you close it."),
+			("<b>Something in Azure</b>", "The role named <b>Reader</b>. The steps: " + at("Firewalls and gateways in Azure"), "Your own Azure sign-in, or three values for a run without a person."),
+			("<b>Every computer, by Group Policy</b>", "No password. Each computer uses its own account. That account needs to be let into two shared folders.", "In the rights of those two folders: " + at("Every Windows computer, every day")),
+			("<b>CrowdStrike workflows</b>", "A Falcon account with the roles Falcon Administrator or App Developer, Real Time Responder - Administrator, and Workflow Author.", "In the Foundry command line, with <font face='Courier'>foundry login</font>. Not in this tool."),
+			("<b>The list of known problems</b>", "No account. The computer needs to reach nvd.nist.gov and www.cisa.gov.", "If a firewall is in the way, ask for those two addresses.")),
+		PageBreak(), Paragraph("When nobody is there to type a password", H2),
+		para("A check that runs at night can't ask you. Then the password or key goes in an <b>environment variable</b>: a named note that Windows or Linux holds for a program. The names are at the top of <b>devices.example.ini</b>. To set one for the window you have open, without showing it on the screen, and then start the checks:"),
+		code("Windows PowerShell (type the key as the password):\n$env:READINESS_SECRET = (Get-Credential key).GetNetworkCredential().Password\n& \".\\System Readiness.cmd\" --devices devices.ini\n\nLinux:\nread -rs READINESS_SECRET; export READINESS_SECRET\n./system-readiness.sh --devices devices.ini"),
+		para("Do your devices have different keys? Give each one a name of its own with <b>secret_env</b>, as the examples in devices.example.ini show. The note is gone when you close the window. For a run every night, ask your administrator how your organization keeps such secrets, and set it only for the account that does the run.")]
+
+	s += [Spacer(1, 10), Paragraph("One list for the team", H1),
+		para("Without this step, everybody has a list of their own. With it, everybody sees the same dashboard.")]
+	s += steps("Make a shared folder. Let in only the people who check systems or need to see the results. They need to be able to change files there.",
+		"Open <b>settings.ini</b> in the tool's folder with Notepad and fill in the address of that folder:")
+	s += [code("systems_folder = \\\\server\\ReadinessList")]
+	s += [para("Save the file, and use the same settings.ini in everybody's copy of the tool. The names under <b>[blocks]</b> in that file can sort your systems into groups by themselves:"),
 		code("[blocks]\nWeb servers = web*, www*\nBranch office = 10.20.0.0/16, br-*"),
-		Paragraph("Reports for other tools", H2),
-		para("Press <b>Export reports</b>, or let a daily task run <font face='Courier'>--export FOLDER --force</font>."),
-		table((0.24, 0.76), ("File", "What it's for"),
-			("dashboard.html", "The charts and the list on one page. Send it to a manager, it opens in any browser."),
-			("systems.csv", "One line per system, for spreadsheets and other tools."),
-			("findings.csv", "One line per problem, ready for a ticket system."),
-			("systems.md", "Everything as Markdown, for a wiki.")),
-		para("Have older checks, or reports from Group Policy? <b>Import reports</b> puts a whole folder on the list. A team can share one list: set <b>systems_folder</b> in settings.ini to a share."),
-		para("<b><font color='#B91C1C'>This is confidential.</font></b> The list and every report from it say what's wrong with each of your systems. To an attacker that's a shopping list. Keep the folder and the files to people who need them. The tool sends them nowhere.")]
+		PageBreak(), Paragraph("Every Windows computer, every day", H1),
+		para("Group Policy is how Windows administrators give many computers the same instruction. Here the instruction is: once a day, open the tool from the server, check yourself, and leave a report. Hand this page to your domain administrator. The exact commands and settings are in <b>gpo/README.md</b>.")]
+	s += steps("<b>Make two shared folders on a server.</b> One for the tool, which the computers may only read. One for the reports, where they may add a report but not read the others.",
+		"<b>Let the computers in.</b> At night nobody is signed in, so the computers use their own accounts. Give the group <b>Domain Computers</b> rights on both folders. Domain Users isn't enough.",
+		"<b>Put the unzipped folder in the first share.</b>",
+		"<b>Open settings.ini there</b> and say where the reports go. Answer the question about the internet as well, because nobody is there to ask:")
+	s += [code("[output]\nfolder = \\\\server\\ReadinessReports\nformats = base64, json\n\n[run]\ndownload_cves = no\nmax_delay_minutes = 60\n\n[answers]\ncloudflare.facing = no")]
+	s += [Paragraph(line, STEP, bulletText="%d." % number) for number, line in enumerate((
+		"<b>Pick one computer to fetch the list of known problems every day,</b> so the others don't have to. It needs the internet, and an account that may change files in the tool's folder. Without this, the Known CVEs gate turns red after a week.",
+		"<b>Make the policy.</b> It starts <b>Scheduled Run.cmd</b> from the share once a day. Give it to one small test group first.",
+		"<b>Look at the reports the next day.</b> In the tool, open <b>Dashboard</b>, press <b>Import reports</b>, and pick the reports folder."), 5)]
+	s += [para("Do some servers face the internet? They need their own answers. settings.ini has an example under <b>[answers WEB*]</b>."),
+		Paragraph("Which computers never answered?", H2),
+		para("A computer that never sends a report is the one to look at first. Put the names you expect in a text file, one on each line, and ask for an overview:"),
+		code("runtime\\python.exe tools\\readiness.py --collect \\\\server\\ReadinessReports \\\n    --to C:\\Reports --max-age 7 --expected computers.txt"),
+		picture("overview.png", "The ones that need you are at the top. The first one never sent a report.", WIDTH * 0.9),
+		Paragraph("Linux servers", H2),
+		para("Put the unpacked folder on each server, for example in /opt/system-readiness, and fill in settings.ini the same way. Then the administrator adds one line to root's crontab, the Linux timetable:"),
+		code("0 9 * * * /opt/system-readiness/system-readiness.sh --scheduled")]
 
-	s += [PageBreak(), Paragraph("Run it everywhere", H1),
-		para("One system is good. All of them is better. Group Policy can run the checks every day on every computer, and the reports land in one folder. The steps are in <b>gpo/README.md</b>, from the shares to the policy."),
-		para("Then make one overview:"),
-		code("readiness.py --collect \\\\server\\ReadinessReports --to C:\\Reports \\\n    --max-age 7 --expected computers.txt"),
-		picture("overview.png", "The overview, worst first. The top one never reported. Start there.", WIDTH * 0.95),
-		Paragraph("Decide what gets written", H2),
-		para("<b>settings.ini</b> says where reports go, in which formats, under which names, and what to answer when nobody is there to ask. Every line is explained in the file."),
-		table((0.24, 0.76), ("Format", "What you get"),
-			("base64", "Everything in one string, certificate included. Past checks and the overview read this one."),
-			("json", "For other programs. README.md lists the fields."),
-			("csv", "One line for a spreadsheet."),
-			("certificate, fixlist", "The PDFs.")),
-		Paragraph("CrowdStrike Fusion SOAR", H2),
-		para("The Foundry app in its own download gives your Fusion workflows two actions: start the checks on a host, and read its last result. Its README has the steps. A host without a working sensor can't answer there, so keep an eye on the overview too.")]
+	s += [PageBreak(), Paragraph("Switches, routers and firewalls", H1),
+		para("These quietly do their work for years, and that makes them easy to forget. The tool can check them too. Click <b>Another system</b>, pick the make, and type the address."),
+		table((0.12, 0.46, 0.42), ("Way in", "For these makes", "What to ask the network team for"),
+			("<b>SSH</b>", "Cisco IOS, IOS XE, NX-OS, IOS XR and ASA, Juniper, Arista, Palo Alto, Fortinet, Aruba, Check Point", "A user name and password that may see the whole configuration"),
+			("<b>API</b>", "Fortinet, Meraki", "An API key"),
+			("<b>API</b>", "Palo Alto", "An API key, or a user name and password"),
+			("<b>API</b>", "Arista, Cisco Nexus, F5", "A user name and password. On F5 it has to be an administrator to read the clock."),
+			("<b>SNMP</b>", "Any make", "A version 3 user with its passwords. It tells very little, so use it only when there's no other way.")),
+		picture("network-device.png", "A made-up switch with several problems.", WIDTH * 0.56)]
+	s += bullets("<b>It only asks questions.</b> It never changes a setting on the device.",
+		"The tool may show you a long row of letters and numbers, a <b>fingerprint</b>, and ask whether you trust the device. Ask the network team to compare it. Only say yes when it's the same.",
+		"One thing to fill in first: which software versions you approve. Click <b>Edit gates</b>, then <b>Network: approved version</b>. Until then it's a warning.")
+	s += [PageBreak(), Paragraph("All of them in one go", H2)]
+	s += steps("Make a copy of <b>devices.example.ini</b> and name it <b>devices.ini</b>.",
+		"Open it with Notepad. Give every device its own few lines, like the examples. Leave the passwords out.",
+		"Open the tool's folder in File Explorer. Click in the address bar, type <b>cmd</b> and press Enter. In the window that opens, type:")
+	s += [code("\"System Readiness.cmd\" --devices devices.ini"),
+		para("It asks for the passwords and keys it needs, device by device. A network device that can't be reached is named at the end, and the others are still checked."),
+		Paragraph("What it asks a network device", H2),
+		table((0.3, 0.14, 0.56), ("Gate", "If it isn't right", "What it asks"),
+			("<b>Approved version</b>", "Warning", "Does it run a version you approved, or a newer one?"),
+			("<b>Known CVEs</b>", "Red", "Does its software have a publicly known security problem?"),
+			("<b>Clock in sync</b>", "Red", "Does its clock follow a time server?"),
+			("<b>Logs sent to a server</b>", "Red", "Does it keep its diary somewhere safe?"),
+			("<b>Safe ways in</b>", "Red", "Are the old, unprotected ways in switched off?"),
+			("<b>Central sign-in</b>", "Warning", "Do people sign in with their own account, not one that only exists there?"),
+			("<b>Configuration saved</b>", "Red", "Would it come back the same after a power cut?"),
+			("<b>Hardware and load</b>", "Red", "Are the power supplies, fans and temperatures fine?"),
+			("<b>Failover partner</b>", "Red", "If it has a stand-in, is that one ready to take over?"))]
 
-	s += [PageBreak(), Paragraph("Edit gates", H1), para("Your rules, your gates. Press <b>Edit gates</b> to change what's red and what's a warning, switch a gate off, remove it, or add a new one."),
-		picture("edit-gates.png", "Changes are saved in gates.json, next to the tool.", WIDTH * 0.68),
-		table((0.33, 0.67), ("Kind of gate you can add", "For example"),
-			("Agent or service", "The backup agent has to be running"),
-			("Program or package", "A program has to be there, at this version or later. Or it mustn't be there at all."),
-			("File or folder", "A settings file has to exist"),
-			("Local network port", "Port 23 has to be closed"),
-			("Windows registry value", "A policy has to be set"),
-			("Network devices and Azure", "A port has to be up, a show command has to say something, or an SNMP value has to match"),
-			("Question to the person", "Has the owner been written down? Yes or no.")),
-		para("Write your own \"why it matters\" and \"how to fix it\" for each gate. Web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon:, SUSE: or a maker such as Cisco: to show it only there."),
-		para("Want every system on the same rules? Copy gates.json to each one. Made a mess? <b>Back to the standard gates</b>.")]
+	s += [PageBreak(), Paragraph("Firewalls and gateways in Azure", H1),
+		para("Something in the cloud can be fine by itself while a door next to it is open. The tool can look at that side as well. It needs a sign-in with the role <b>Reader</b>, which may look and can't change anything."),
+		Paragraph("If you do it yourself", H2)]
+	s += steps("Ask your Azure administrator for the role <b>Reader</b> on the subscription.",
+		"Install the Azure command line, open a command window and type <font face='Courier'>az login</font>. Your web browser opens and you sign in.",
+		"In the tool, click <b>Another system</b>, then <b>Find in Azure</b>. It makes a list of what it finds.")
+	s += [Paragraph("If it should run without a person", H2), para("Your Azure administrator makes an account for the tool:")]
+	s += steps("In the Microsoft Entra admin center: <b>Entra ID</b>, <b>App registrations</b>, <b>New registration</b>. Give it a name such as system-readiness.",
+		"On its overview page, copy the <b>Directory (tenant) ID</b> and the <b>Application (client) ID</b>.",
+		"Under <b>Certificates &amp; secrets</b>, make a <b>New client secret</b>. Copy its value right away. It's only shown once. Write down the day it runs out.",
+		"In the Azure portal, open the subscription, then <b>Access control (IAM)</b>, <b>Add role assignment</b>. Pick <b>Reader</b> and the name from step 1.",
+		"On the computer that does the checks, put the three values in the environment variables <b>AZURE_TENANT_ID</b>, <b>AZURE_CLIENT_ID</b> and <b>AZURE_CLIENT_SECRET</b>.")
+	s += [Paragraph("What it asks in Azure", H2),
+		table((0.3, 0.14, 0.56), ("Gate", "If it isn't right", "What it asks"),
+			("<b>Running and healthy</b>", "Red", "Is it switched on, and does Azure say it's well?"),
+			("<b>No open management</b>", "Red", "Can the whole internet reach the page where it's managed?"),
+			("<b>Traffic goes through it</b>", "Red", "Does the traffic really go through it?"),
+			("<b>Survives a failure</b>", "Warning", "Is there a second one if this one stops?"),
+			("<b>Logs are kept</b>", "Red", "For Azure's own services: are the logs kept somewhere?"),
+			("<b>Protection turned on</b>", "Red", "For Azure's own services: is the protection you pay for switched on?")),
+		para("Firewalls in AWS or Google Cloud can be checked by their address, like any other firewall.")]
 
-	s += [PageBreak(), Paragraph("How it works", H1)]
-	s += bullets("It carries its own copy of Python in the runtime folder. That's why there's nothing to install.",
-		"It asks the system with ordinary read-only questions: the list of services, the list of programs, the update tools that are already there. A network device gets show commands or the same kind of question through its API.",
-		"For Windows and network devices it downloads the CVE list from nvd.nist.gov and www.cisa.gov, at most once a day. The comparing happens on your computer. <b>What you run is never sent anywhere.</b>",
-		"With your ok, it opens the public host name you typed, to see whether Cloudflare answers.",
-		"A CVE list older than 7 days counts as failed. Old news is how things get missed.")
-	s += [Paragraph("No internet on that system", H2)]
-	s += steps("On a computer with internet, press <b>Update CVE list</b>. The list is the file <b>cve.db</b> in the data folder.",
-		"Carry cve.db over.", "Press <b>Load CVE list</b> on the other system and pick it.")
-	s += [Paragraph("For scripts", H2),
-		code("./system-readiness.sh --cli --answer cloudflare.facing=no \\\n    --certificate certs/ --json result.json"),
-		para("On Windows it's the same with \"System Readiness.cmd\". Exit code 0 is passed, 1 is blocked, 2 means it couldn't run. --help lists everything."),
-		Paragraph("If the tool itself trips", H2),
-		table((0.42, 0.58), ("What you see", "What to do"),
-			("Windows says it protected your PC", "The file came from the internet. Check that you got it from the release page or your own team, then right-click the zip, Properties, Unblock, and unzip it again."),
-			("The Windows Update check fails", "The Windows Update service may be off or managed. Try Settings, Windows Update, Check for updates, then run the checks again."),
-			("The CVE list can't be downloaded", "A proxy or firewall is in the way. Use the steps for a system without internet."),
-			("Something else went wrong", "Look in the error log. Windows: %APPDATA%\\SystemReadiness\\logs\\errors.log. Linux: ~/.config/SystemReadiness/logs/errors.log.")),
-		Paragraph("Pop quiz", H2)]
-	s += steps("The Tanium gate passes, but the CrowdStrike gate couldn't be checked. Do you get a certificate?",
-		"You installed all the updates, and the gate is still red. What did you forget?",
-		"Somebody asks for your history file \"just to have a look\". What's in it?")
-	s += [Paragraph("Answers: 1. No. Couldn't check counts as failed. 2. The restart. 3. A list of everything that's wrong with your system. Ask why they need it.", CAPTION)]
+	s += [PageBreak(), Paragraph("CrowdStrike workflows", H1),
+		para("This one is optional. If you use Falcon Fusion SOAR, CrowdStrike can start a check on a computer and read the result, for example to open a ticket by itself. The app is a separate download that ends in <b>foundry-app.zip</b>. This page is for your Falcon administrator.")]
+	s += steps("<b>Put the tool where the computers can reach it:</b> on each one, or on a share that Domain Computers may read.",
+		"<b>Check the subscription.</b> It needs Real Time Response, and a response policy that allows custom scripts.",
+		"<b>Install the Foundry command line</b> and sign in with <font face='Courier'>foundry login</font>.",
+		"<b>Send the app to your Falcon account.</b> In the folder foundry/app:")
+	s += [code("foundry apps validate --no-prompt\nfoundry apps deploy --no-prompt --change-type Major --change-log \"First version\"\nfoundry apps list-deployments\nfoundry apps release --change-type Major --deployment-id <id> \\\n    --notes \"First version\" --no-prompt")]
+	s += [Paragraph(line, STEP, bulletText="%d." % number) for number, line in enumerate((
+		"<b>Install it</b> from the App catalog in Falcon.",
+		"<b>Try it on one test computer.</b> Start the checks, wait ten minutes, then read the result."), 5)]
+	s += [para("The app has a README with every detail and a checklist. One thing to remember: CrowdStrike can only reach computers where its own program works. A computer without it never shows up there, so keep an eye on the overview too: " + at("Every Windows computer, every day") + "."),
+		Paragraph("Looking after it", H1),
+		para("Once it runs, it needs little. This is enough:"),
+		table((0.2, 0.8), ("When", "What"),
+			("Every week", "Open the dashboard. Is there anything new in red? Is there anything that couldn't be checked? Pass the fix list on to whoever does the fixing."),
+			("Every month", "Are new computers missing from the list? Is the list of known problems being updated? A check older than a month says little."),
+			("When it changes", "A new version of the tool? Unzip it beside the old one. Copy over <b>settings.ini</b>, <b>gates.json</b>, <b>devices.ini</b> and the folders <b>history</b> and <b>systems</b>, whichever you have. Try it, then switch."),
+			("When somebody leaves", "Take away their rights on the shared folders. Change the passwords and keys they knew. Is an Azure secret about to run out?"))]
+
+	s += [PageBreak(), Paragraph("Change the gates", H1), para("The gates are yours to change. Click <b>Edit gates</b>. Pick a gate on the left, and decide on the right whether it's red or a warning, or whether it's on at all. Nothing changes until you press <b>Save changes</b>."),
+		picture("edit-gates.png", "Rest the mouse on a field for an example.", WIDTH * 0.64),
+		para("<b>Add a gate</b> lets you check something of your own:"),
+		table((0.36, 0.64), ("Kind of gate", "For example"),
+			("Agent or service", "The backup program has to be running"),
+			("Program or package", "A program has to be there, or must not be there"),
+			("File or folder", "A certain file has to exist"),
+			("Local network port", "An old way in has to be closed"),
+			("Windows registry value", "A Windows setting has to be on"),
+			("Network devices and Azure", "A port on a switch has to be up"),
+			("Question to the person", "Has somebody written down who owns this? Yes or no")),
+		para("You can write your own reasons and steps for each gate, so people read your words. The changes are kept in a file named <b>gates.json</b>. Copy it to the other computers and they follow the same rules. If you'd rather start over, press <b>Back to the standard gates</b>.")]
+
+	s += [PageBreak(), Paragraph("Good questions", H1),
+		Paragraph("Does it send anything about us to the internet?", H2),
+		para("No. It downloads a public list of known problems and compares on your own computer. If you say a server faces the internet and give its public name, the tool can visit that name to see whether Cloudflare answers. It asks you first."),
+		Paragraph("Why doesn't it need installing?", H2),
+		para("Everything it needs is in its own folder. To get rid of it, delete the folder. Its error notes, and anything it couldn't save in its own folder, are in %APPDATA%\\SystemReadiness on Windows and ~/.config/SystemReadiness on Linux."),
+		Paragraph("What if a computer has no internet?", H2)]
+	s += steps("On a computer that does, open the tool and press <b>Update CVE list</b>.",
+		"Copy the file <b>cve.db</b> from the tool's <b>data</b> folder to a USB stick.",
+		"On the other computer, press <b>Load CVE list</b> and pick that file. Do this again every week, because an old list counts as red.")
+	s += [Paragraph("Something doesn't work", H2),
+		table((0.38, 0.62), ("What you see", "What to do"),
+			("Windows says it protected your PC", "The file came from the internet, so Windows is careful. First make sure you got it from the release page or your own team. Then right-click the zip, choose Properties, tick Unblock, and unzip it again."),
+			("The updates gate can't be checked", "Open Settings, Windows Update, and press Check for updates. When that's done, run the checks again."),
+			("The list of known problems can't be downloaded", "Something between you and the internet is stopping it. Use the three steps above."),
+			("Another computer doesn't let you in", "Check the name and the account. Then see \"Where a sign-in is needed\". For Windows, use the name of the computer, not its number."),
+			("No reports arrive from Group Policy", "The end of gpo/README.md says where to look. Most often it's the rights on the two folders."),
+			("Something else", "The tool writes down what went wrong in <b>errors.log</b>. Windows: %APPDATA%\\SystemReadiness\\logs. Linux: ~/.config/SystemReadiness/logs. Send that file to whoever helps you.")),
+		Paragraph("For people who write scripts", H2),
+		para("README.md has the options, the fields of the reports, and the exit codes: 0 is passed, 1 is blocked, 2 means it couldn't run."),
+		Paragraph("A few words explained", H2),
+		table((0.24, 0.76), ("Word", "What it means here"),
+			("Agent", "A small program that runs quietly in the background and looks after one thing"),
+			("Server, workstation", "A server works for many people. A workstation is one person's computer"),
+			("Shared folder, share", "A folder on a server that several people or computers can open"),
+			("API key", "A long password for programs"),
+			("SSH, PowerShell remoting", "The protected ways into a Linux and a Windows computer from somewhere else"),
+			("Log", "The diary that a computer or device keeps"))]
 	return s
 
 
 def main():
-	doc = BaseDocTemplate(str(OUT), pagesize=letter, leftMargin=54, rightMargin=54, topMargin=54, bottomMargin=54, title="System Readiness: user guide", author="", subject="How to use the tool, what it checks and how it works", invariant=1)
-	frame = Frame(54, 54, WIDTH, letter[1] - 108, 0, 0, 0, 0)
-	doc.addPageTemplates([PageTemplate("cover", [frame], onPage=cover), PageTemplate("page", [frame], onPage=footer)])
-	doc.build(story())
+	# twice: only the first round knows the page numbers
+	for _ in range(2):
+		doc = Guide(str(OUT), pagesize=letter, leftMargin=54, rightMargin=54, topMargin=54, bottomMargin=54, title="System Readiness: user guide", author="", subject="How to use the tool, what it checks and how it works", invariant=1)
+		frame = Frame(54, 54, WIDTH, letter[1] - 108, 0, 0, 0, 0)
+		doc.addPageTemplates([PageTemplate("cover", [frame], onPage=cover), PageTemplate("page", [frame], onPage=footer)])
+		doc.build(story())
 	print(OUT.name)
 	return 0
 

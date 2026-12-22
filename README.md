@@ -21,7 +21,7 @@ Nothing to install, no admin rights, no dependencies. It only looks. It never ch
 | Every computer you have | Group Policy, see `gpo/README.md` |
 | CrowdStrike Fusion SOAR | The Foundry app, see `foundry/README.md` in the source or its own download |
 
-`User Guide.pdf` has the full story with screenshots.
+`User Guide.pdf` walks you through it in plain words, with screenshots: how to use it, where a sign-in is needed, and what goes where when you set it up for everybody.
 
 ## Standard gates
 
