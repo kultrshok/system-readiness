@@ -1,4 +1,4 @@
-# System Readiness 0.4.0
+# System Readiness 1.0.0
 
 Checks a Windows or Linux system, a network device or a cloud appliance against a set of gates before it goes to work, tells you why anything failed and how to fix it, and writes a certificate when it passes.
 
@@ -21,7 +21,7 @@ Nothing to install, no admin rights, no dependencies. It only looks. It never ch
 | Every computer you have | Group Policy, see `gpo/README.md` |
 | CrowdStrike Fusion SOAR | The Foundry app, see `foundry/README.md` in the source or its own download |
 
-`User Guide.pdf` walks you through it in plain words, with screenshots: how to use it, where a sign-in is needed, and what goes where when you set it up for everybody.
+`User Guide.pdf` is the technical manual, with screenshots: use, deployment, credentials and command line reference.
 
 ## Standard gates
 
@@ -137,6 +137,6 @@ MIT license. See `LICENSE` and `THIRD-PARTY-NOTICES.md`.
 
 ## Before you rely on it
 
-This is an early version. It was tested on Windows 11 and Ubuntu, and against made-up systems for the rest. `REAL-TEST.md` is the checklist for trying it on your own test machines.
+It was tested on Windows 11 and Ubuntu, and against made-up systems for the rest. `REAL-TEST.md` is the checklist for trying it on your own test machines.
 
 CrowdStrike, Falcon, Tanium, Cribl, Cloudflare, Zscaler, Cisco, Azure and the other product names belong to their owners. This tool isn't made, endorsed or supported by them.
