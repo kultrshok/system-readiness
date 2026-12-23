@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # network: a network device or cloud appliance as a system the gates can check, and the list of devices in devices.ini.
-"""NetworkSystem answers topics (see platforms.py) over the API, ssh or SNMP, in the order it's given, and takes the first that can tell.
+"""NetworkSystem answers topics (see platforms.py) over the API, ssh or SNMP, in the order it is given, and takes the first that can tell.
 Passwords for ssh are asked by ssh itself. API keys, API passwords and SNMP passwords come from an environment variable or are asked
-once per run. They're kept in memory only: never in a file, a report or the log.
+once per run. They are kept in memory only: never in a file, a report or the log.
 """
 
 import configparser
@@ -38,7 +38,7 @@ def cleanEntry(name, raw):
 
 	unknown = set(raw) - set(KEYS)
 	if unknown:
-		raise bad("there's no setting called %s. Known: %s." % (", ".join(sorted(unknown)), ", ".join(KEYS)))
+		raise bad("there is no setting called %s. Known: %s." % (", ".join(sorted(unknown)), ", ".join(KEYS)))
 	entry = dict(KEYS, **{key: str(value).strip() for key, value in raw.items() if str(value).strip()})
 	entry["name"] = name
 	if entry["kind"] != "auto" and entry["kind"] not in platforms.KINDS:
@@ -52,7 +52,7 @@ def cleanEntry(name, raw):
 	entry["via"] = [way.strip().lower() for way in entry["via"].split(",") if way.strip()] or known[:1]
 	wrong = [way for way in entry["via"] if way not in known]
 	if wrong:
-		raise bad("%s can't be reached over %s, only over %s%s." % (platforms.KINDS[entry["kind"]]["label"] if entry["kind"] != "auto" else "A device of kind auto", ", ".join(wrong), " or ".join(known), "" if entry["kind"] != "auto" else ". For the API, say which kind it is"))
+		raise bad("%s cannot be reached over %s, only over %s%s." % (platforms.KINDS[entry["kind"]]["label"] if entry["kind"] != "auto" else "A device of kind auto", ", ".join(wrong), " or ".join(known), "" if entry["kind"] != "auto" else ". For the API, say which kind it is"))
 	for key in ("port", "api_port", "snmp_port"):
 		if entry[key] and not (str(entry[key]).isdigit() and 0 < int(entry[key]) < 65536):
 			raise bad("%s has to be a number from 1 to 65535." % key)
@@ -69,7 +69,7 @@ def cleanEntry(name, raw):
 
 
 def loadList(path):
-	"""Every device in a devices.ini. Any mistake stops: a device that's quietly left out would look like it passed."""
+	"""Every device in a devices.ini. Any mistake stops: a device that is quietly left out would look like it passed."""
 	path = Path(path)
 	try:
 		if path.stat().st_size > MAX_FILE:
@@ -77,7 +77,7 @@ def loadList(path):
 		parser = configparser.ConfigParser(interpolation=None, delimiters=("=",), comment_prefixes=(";", "#"), strict=True, default_section="defaults")
 		parser.read_string(path.read_text(encoding="utf-8-sig"), str(path))
 	except (OSError, UnicodeDecodeError, configparser.Error) as error:
-		raise ConnectError("%s can't be read: %s" % (path, " ".join(str(error).split()))) from error
+		raise ConnectError("%s cannot be read: %s" % (path, " ".join(str(error).split()))) from error
 	if not parser.sections():
 		raise ConnectError("%s has no devices in it." % path)
 	if len(parser.sections()) > MAX_DEVICES:
@@ -149,35 +149,35 @@ class NetworkSystem(RealSystem):
 				try:
 					self.lines[way] = self.reach(way)
 				except ConnectError as error:
-					# with several ways in, one is enough to go on. The gates say what it couldn't tell
+					# with several ways in, one is enough to go on. The gates say what it could not tell
 					if isinstance(error, device_api.UnknownCertificate) or len(self.entry["via"]) == 1:
 						raise
-					crash_log.record("%s can't be reached over %s" % (self.entry["name"], way), error)
+					crash_log.record("%s cannot be reached over %s" % (self.entry["name"], way), error)
 					trouble.append(str(error))
 					self.lines.pop(way, None)
 			if not self.lines:
 				raise ConnectError("\n\n".join(trouble))
 
 	def reach(self, way):
-		"""Sign in one way. Whatever goes wrong here is a device that can't be reached, so the next one in a list still gets its turn."""
+		"""Sign in one way. Whatever goes wrong here is a device that cannot be reached, so the next one in a list still gets its turn."""
 		try:
 			return getattr(self, "open" + way.capitalize())()
 		except (CantTell, ConnectionLost) as error:
 			raise ConnectError(str(error)) from error
 		except (KeyError, IndexError, TypeError, ValueError, AttributeError) as error:
-			crash_log.record("%s gave an answer to the sign-in that couldn't be read" % self.entry["name"], error)
-			raise ConnectError("%s answered the sign-in in a form this tool doesn't know. Is it really a %s?" % (self.entry["name"], platforms.KINDS[self.kind]["label"] if self.kind else "network device")) from error
+			crash_log.record("%s gave an answer to the sign-in that could not be read" % self.entry["name"], error)
+			raise ConnectError("%s answered the sign-in in a form this tool does not know. Is it really a %s?" % (self.entry["name"], platforms.KINDS[self.kind]["label"] if self.kind else "network device")) from error
 
 	def openSsh(self):
 		host, port, user = self.entry["host"], int(self.entry["port"]) if self.entry["port"] else None, self.entry["user"]
 		program = remote.sshProgram()
 		if program is None:
-			raise ConnectError("This computer has no ssh program. On Windows it's an optional feature called OpenSSH Client.")
+			raise ConnectError("This computer has no ssh program. On Windows it is an optional feature called OpenSSH Client.")
 		terminal = remote.sshChannel(program, host, port, user, "", [], self.window, device_shell.Terminal)
 		return self.dress(terminal)
 
 	def dress(self, terminal):
-		"""Find out what's on the other side, then switch off its pages."""
+		"""Find out what is on the other side, then switch off its pages."""
 		cli = platforms.Cli(terminal.ask)
 		if self.kind is None:
 			for command in ("show version", "get system status", "show system info", "show version all", "show system"):
@@ -186,7 +186,7 @@ class NetworkSystem(RealSystem):
 					break
 			else:
 				terminal.close()
-				raise ConnectError("%s doesn't say what make it is in a way this tool knows. Choose its kind yourself: %s." % (self.entry["host"], ", ".join(platforms.KINDS)))
+				raise ConnectError("%s does not say what make it is in a way this tool knows. Choose its kind yourself: %s." % (self.entry["host"], ", ".join(platforms.KINDS)))
 		spec = platforms.KINDS[self.kind]
 		if "setup" not in spec:
 			terminal.close()
@@ -242,7 +242,7 @@ class NetworkSystem(RealSystem):
 	# ---- what the gates ask
 	@property
 	def device(self):
-		"""Whether there's a sign-in to the device itself, not only to the cloud around it."""
+		"""Whether there is a sign-in to the device itself, not only to the cloud around it."""
 		return bool(self.entry["host"])
 
 	def topic(self, name):
@@ -252,12 +252,12 @@ class NetworkSystem(RealSystem):
 			for way in self.entry["via"]:
 				line = self.lines.get(way)
 				if line is None:
-					reasons.append("It couldn't be reached over %s." % way.upper())
+					reasons.append("It could not be reached over %s." % way.upper())
 					continue
 				spec = platforms.KINDS[self.kind]
 				table, ask = (platforms.SNMP, line["snmp"]) if way == "snmp" else (spec["cli"], line["cli"]) if "cli" in line else (spec["api"], line["rest"])
 				if name not in table:
-					reasons.append("%s can't tell this. Reach the device over SSH or its API as well." % way.upper())
+					reasons.append("%s cannot tell this. Reach the device over SSH or its API as well." % way.upper())
 					continue
 				try:
 					self.answers[name] = table[name](ask)
@@ -266,10 +266,10 @@ class NetworkSystem(RealSystem):
 					reasons.append(str(error))
 				except (KeyError, IndexError, TypeError, ValueError, AttributeError) as error:
 					# the answer had another shape than any we know
-					crash_log.record("An answer about %s from %s couldn't be read" % (name, self.entry["name"]), error)
-					reasons.append("The device answered in a form this tool doesn't know.")
+					crash_log.record("An answer about %s from %s could not be read" % (name, self.entry["name"]), error)
+					reasons.append("The device answered in a form this tool does not know.")
 			else:
-				self.answers[name] = CantTell(" ".join(dict.fromkeys(reasons)) or "There's no sign-in to the device itself.")
+				self.answers[name] = CantTell(" ".join(dict.fromkeys(reasons)) or "There is no sign-in to the device itself.")
 		if isinstance(self.answers[name], CantTell):
 			raise self.answers[name]
 		return self.answers[name]
@@ -277,7 +277,7 @@ class NetworkSystem(RealSystem):
 	def show(self, command):
 		"""The output of a command from a gate. Only commands that look get through."""
 		if not device_shell.onlyLooks(command):
-			raise CantTell("\"%s\" isn't a command that only looks. Use one that starts with show, get or display, without | or >." % command[:80])
+			raise CantTell("\"%s\" is not a command that only looks. Use one that starts with show, get or display, without | or >." % command[:80])
 		for line in self.lines.values():
 			if "cli" in line:
 				return line["cli"](command)
@@ -285,7 +285,7 @@ class NetworkSystem(RealSystem):
 
 	def snmpValue(self, oid):
 		if "snmp" not in self.lines:
-			raise CantTell("SNMP isn't one of the ways this device is reached.")
+			raise CantTell("SNMP is not one of the ways this device is reached.")
 		try:
 			return snmp.text(self.lines["snmp"]["snmp"].get(oid)[0])
 		except snmp.SnmpError as error:
@@ -307,7 +307,7 @@ class NetworkSystem(RealSystem):
 			try:
 				found = self.topic("identity")
 			except CantTell as error:
-				crash_log.record("%s didn't say what it is: %s" % (self.entry["name"], error))
+				crash_log.record("%s did not say what it is: %s" % (self.entry["name"], error))
 				found["name"] = platforms.KINDS[self.kind]["label"]
 		elif self.cloud:
 			found = dict(found, name=self.cloud.label, hostname=self.cloud.name)
@@ -320,7 +320,7 @@ class NetworkSystem(RealSystem):
 
 
 class SimNetwork(NetworkSystem):
-	"""A made-up device from a scenario: `commands` are answers on its command line, `rest` answers of its API, `snmp` values by oid, `azure` answers of Azure."""
+	"""A simulated device from a scenario: `commands` are answers on its command line, `rest` answers of its API, `snmp` values by oid, `azure` answers of Azure."""
 	simulated = True
 
 	def __init__(self, data):
@@ -332,7 +332,7 @@ class SimNetwork(NetworkSystem):
 
 		def ask(path, body=None):
 			if path not in rest:
-				raise CantTell("The device doesn't have this part of the API (HTTP 404).")
+				raise CantTell("The device does not have this part of the API (HTTP 404).")
 			return rest[path]
 
 		def run(command, timeout):

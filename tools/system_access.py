@@ -27,12 +27,12 @@ HOSTNAME = re.compile(r"(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z
 
 
 def plainEnvironment(**more):
-	"""For starting Windows PowerShell. PowerShell 7 hands down its own module path, and Windows PowerShell then loads modules that don't fit it."""
+	"""For starting Windows PowerShell. PowerShell 7 hands down its own module path, and Windows PowerShell then loads modules that do not fit it."""
 	return dict({key: value for key, value in os.environ.items() if key.upper() != "PSMODULEPATH"}, **more)
 
 
 class ConnectionLost(Exception):
-	"""The system being checked can't be asked anything any more, so the run has to stop."""
+	"""The system being checked cannot be asked anything any more, so the run has to stop."""
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -75,7 +75,7 @@ class RealSystem:
 		return os.geteuid() == 0
 
 	def run(self, *args, timeout=60):
-		"""(exit code, output). The code is None when the program isn't there or didn't finish."""
+		"""(exit code, output). The code is None when the program is not there or did not finish."""
 		args = list(args)
 		options = {}
 		if self.windows:
@@ -94,8 +94,8 @@ class RealSystem:
 			crash_log.record("%s took longer than %d seconds" % (args[0], timeout), error)
 			return None, "no answer within %d seconds" % timeout
 		except OSError as error:
-			crash_log.record("%s couldn't be started" % args[0], error)
-			return None, "couldn't be started (%s)" % type(error).__name__
+			crash_log.record("%s could not be started" % args[0], error)
+			return None, "could not be started (%s)" % type(error).__name__
 		return done.returncode, done.stdout[:MAX_OUTPUT].decode("utf-8", "replace")
 
 	def exists(self, path):
@@ -103,7 +103,7 @@ class RealSystem:
 		try:
 			return bool(glob.glob(path)) if any(c in path for c in "*?[") else os.path.lexists(path)
 		except (OSError, ValueError) as error:
-			crash_log.record("A path couldn't be checked", error)
+			crash_log.record("A path could not be checked", error)
 			return False
 
 	def readText(self, path):
@@ -125,7 +125,7 @@ class RealSystem:
 		return datetime.fromtimestamp(max(times), timezone.utc) if times else None
 
 	def registry(self, key, name=None):
-		"""A value under HKEY_LOCAL_MACHINE, or True for a key that exists when no name is given. None when it isn't there."""
+		"""A value under HKEY_LOCAL_MACHINE, or True for a key that exists when no name is given. None when it is not there."""
 		if not self.windows:
 			return None
 		import winreg
@@ -135,7 +135,7 @@ class RealSystem:
 		except FileNotFoundError:
 			return None
 		except OSError as error:
-			crash_log.record("A registry key couldn't be read", error)
+			crash_log.record("A registry key could not be read", error)
 			return None
 
 	def signedIn(self):
@@ -173,7 +173,7 @@ class RealSystem:
 								except FileNotFoundError:
 									pass
 					except OSError as error:
-						crash_log.record("An installed program couldn't be read", error)
+						crash_log.record("An installed program could not be read", error)
 						continue
 					if values.get("DisplayName") and not values.get("ParentKeyName"):
 						item = {
@@ -223,7 +223,7 @@ class RealSystem:
 			return []
 
 	def webHeaders(self, host):
-		"""Reply headers of one HTTPS request to the host, lower-case names. None when it can't be reached."""
+		"""Reply headers of one HTTPS request to the host, lower-case names. None when it cannot be reached."""
 		request = urllib.request.Request("https://%s/" % host, method="HEAD", headers={"User-Agent": "system-readiness-check"})
 		opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=cve_feed.tlsContext()))
 		try:
@@ -233,12 +233,12 @@ class RealSystem:
 			# a 403 or a redirect still shows who answered
 			return {k.lower(): v for k, v in error.headers.items()}
 		except (OSError, ValueError) as error:
-			crash_log.record("The public host name couldn't be reached", error)
+			crash_log.record("The public host name could not be reached", error)
 			return None
 
 
 class SimSystem(RealSystem):
-	"""Answers from a scenario: a dict, see tests/scenarios. Anything the scenario doesn't mention isn't there."""
+	"""Answers from a scenario: a dict, see tests/scenarios. Anything the scenario does not mention is not there."""
 	simulated = True
 
 	def __init__(self, scenario):
@@ -264,7 +264,7 @@ class SimSystem(RealSystem):
 		mark = re.search(r"<# (\w+) #>", line)
 		found = self.data.get("commands", {}).get(mark.group(1) if mark else line)
 		if found is None:
-			# sc.exe says 1060 for a service that isn't installed
+			# sc.exe says 1060 for a service that is not installed
 			return (1060, "[SC] OpenService FAILED 1060:") if args[0] == "sc" else (None, "not found")
 		output = found[1]
 		return found[0], output if isinstance(output, str) else json.dumps(output)

@@ -65,8 +65,8 @@ class Window:
 		self.screens = {}
 		for name, text, command, tip in (
 			("check", "Check a system", self.backToCheck, "Check this computer or another system."),
-			("dashboard", "Dashboard", self.openSystems, "Every system you've checked, in charts: what's ready, what isn't, and where."),
-			("past", "Past checks", self.openPast, "Every run is saved. Go back to any machine's checks and certificate here."),
+			("dashboard", "Dashboard", self.openSystems, "Readiness charts for all checked systems."),
+			("past", "Past checks", self.openPast, "Saved runs, with their results and certificates."),
 			("gates", "Edit gates", self.openEditor, "Add or remove gates, turn them off, and pick which ones block the certificate and which ones only warn."),
 		):
 			button = self.screens[name] = ttk.Button(bar, text=text, command=command)
@@ -74,7 +74,7 @@ class Window:
 			Tip(button, tip)
 		guide = ttk.Button(bar, text="Guide", style="Nav.TButton", command=self.openGuide)
 		guide.pack(side="right", padx=(0, 12), pady=(6, 0))
-		Tip(guide, "Opens the PDF guide: how to use this tool, what it checks and how it works.")
+		Tip(guide, "Opens the PDF guide: the user guide.")
 		self.mark("check")
 
 	def mark(self, name):
@@ -108,7 +108,7 @@ class Window:
 			self.otherButton.pack(side="right")
 		Tip(self.otherButton, "Checks this computer again." if self.system.via else "Checks another system: a computer, a network device or an appliance in Azure. Nothing gets copied to it.")
 		if self.system.simulated:
-			tk.Label(self.main, text="Simulation: this is a made-up system, not this computer.", background="#FDE68A", foreground=INK, pady=4).pack(fill="x")
+			tk.Label(self.main, text="Simulation: this is a simulated system, not this computer.", background="#FDE68A", foreground=INK, pady=4).pack(fill="x")
 		bar = ttk.Frame(self.main, padding=(20, 12, 20, 4))
 		bar.pack(fill="x")
 		self.runButton = ttk.Button(bar, text="Run checks", style="Main.TButton", command=self.runChecks)
@@ -120,7 +120,7 @@ class Window:
 		self.feedButtons = []
 		if self.system.windows or self.system.network:
 			for text, command, tip in (
-				("Load CVE list", self.importFeed, "No internet on this computer? Copy the CVE list from another one and load the file here."),
+				("Load CVE list", self.importFeed, "For offline computers: load a CVE list copied from a connected one."),
 				("Update CVE list", self.updateFeed, "Downloads the newest CVEs from nvd.nist.gov and www.cisa.gov. Run checks does this by itself when the list is over a day old."),
 			):
 				button = ttk.Button(bar, text=text, command=command)
@@ -151,7 +151,7 @@ class Window:
 			self.settings, self.path = gates.load(self.args.config)
 			self.problem = None
 		except gates.SettingsError as error:
-			crash_log.record("The settings couldn't be loaded", error)
+			crash_log.record("The settings could not be loaded", error)
 			self.settings, self.path, self.problem = None, None, str(error)
 		self.answers = self.known()
 		self.forget()
@@ -184,7 +184,7 @@ class Window:
 			("kind", "What is it?", "A computer gets the gates for computers. Network devices and appliances have gates of their own."),
 			("host", "Host name or IP address", "Such as web01, web01.example.com or 192.0.2.10. For SSH on another port: web01:2222. A Meraki device: its serial number."),
 			("way", "How to reach it", "The API or SSH tells everything. SNMP only tells the version and which ports are up."),
-			("user", "User name there (optional)", "Leave it empty to use your own sign-in, or when you have an API key. The password for SSH is asked by Windows or ssh itself. This tool never sees it."),
+			("user", "User name there (optional)", "Leave empty to use your own sign-in or an API key. SSH passwords are requested by Windows or ssh and are never seen by this tool."),
 			("azure", "Azure resource ID (optional)", "Checks the Azure side as well: power, open ports, routes. The portal shows the ID under Properties."),
 		):
 			place = places[key] = ttk.Frame(frame)
@@ -209,9 +209,9 @@ class Window:
 			for key in ["kind"] + (["azure"] if kind == "azure" else ["host", "user"] if kind is None else ["host", "way", "user", "azure"]):
 				places[key].pack(fill="x")
 			about.configure(foreground="", text={
-				None: "Linux systems are reached over SSH, Windows systems over PowerShell remoting. Use an account that's an admin there to see everything.",
+				None: "Linux systems are reached over SSH, Windows systems over PowerShell remoting. Use an account that is an admin there to see everything.",
 				"azure": "Azure is asked with your az login sign-in or an app registration. The Reader role is enough.",
-			}.get(kind, "An account that may only look is enough, as long as it can see the whole configuration. Keys and API passwords are asked when you connect."))
+			}.get(kind, "A read only account with access to the full configuration is sufficient. Keys and API passwords are requested on connect."))
 			about.pack(fill="x", pady=(0, 14))
 			buttons.pack(fill="x")
 
@@ -252,7 +252,7 @@ class Window:
 		self.form = box, fields, go
 
 	def reach(self, name, address, opener):
-		"""Open a connection. A system on the list that can't be reached any more gets a note there."""
+		"""Open a connection. A system on the list that cannot be reached any more gets a note there."""
 		try:
 			return opener()
 		except device_api.UnknownCertificate:
@@ -287,7 +287,7 @@ class Window:
 		self.work("Connecting to %s. If it needs a password, a sign-in window opens." % entry["name"], job, lambda found: self.use(*found))
 
 	def askTrust(self, trouble):
-		if messagebox.askyesno(TITLE, "%s shows a certificate that this computer doesn't know. Most network devices sign their own, so that's common.\n\nIts SHA-256 fingerprint:\n%s\n\nCompare it with the certificate on the device itself. Is it the same?\n\nYes signs in and trusts this one certificate until you close the tool. Not sure? Choose No." % (
+		if messagebox.askyesno(TITLE, "%s shows a certificate that this computer does not know. Most network devices sign their own, which is normal.\n\nIts SHA-256 fingerprint:\n%s\n\nCompare it with the certificate on the device itself. Does it match?\n\nYes signs in and trusts this certificate until the tool is closed. If unsure, choose No." % (
 			self.lastEntry["host"], "\n".join(trouble.fingerprint[at:at + 32] for at in (0, 32))), default="no", icon="warning", parent=self.root):
 			self.connectDevice(dict(self.lastEntry, fingerprint=trouble.fingerprint))
 
@@ -312,7 +312,7 @@ class Window:
 		box.transient(self.root)
 		frame = ttk.Frame(box, padding=20)
 		frame.pack(fill="both", expand=True)
-		follow(ttk.Label(frame, text="All of them in one go: start the tool with --devices and the name of the list.", style="Page.TLabel", wraplength=420)).pack(fill="x", pady=(0, 10))
+		follow(ttk.Label(frame, text="To check all devices: start the tool with --devices and the name of the list.", style="Page.TLabel", wraplength=420)).pack(fill="x", pady=(0, 10))
 		names = tk.Listbox(frame, width=64, height=min(18, max(6, len(entries))), activestyle="none", background=CARD, foreground=INK, selectbackground="#BFD3EC", selectforeground=INK, highlightthickness=1, highlightbackground=LINE, borderwidth=0)
 		names.pack(fill="both", expand=True, pady=(0, 14))
 		for entry in entries:
@@ -390,8 +390,8 @@ class Window:
 		passed, failed = bool(self.result and self.result["passed"]), bool(self.result and not self.result["passed"])
 		self.saveButton.configure(text="Save fix list" if failed else "Save certificate", state="normal" if ready and self.result else "disabled", style="Main.TButton" if passed else "TButton")
 		self.saveTip.text = (
-			"Saves a PDF with everything that's blocked, why it matters and how to fix it." if failed else
-			"Saves the passing certificate as a PDF." if passed else "Comes alive after a run: the certificate if this system passes, a fix list if it doesn't.")
+			"Saves a PDF with everything that is blocked, why it matters and how to fix it." if failed else
+			"Saves the passing certificate as a PDF." if passed else "Enabled after a run: the certificate if this system passes, a fix list if it does not.")
 		for button in self.screens.values():
 			button.configure(state="disabled" if self.busy else "normal")
 		self.otherButton.configure(state="disabled" if self.busy else "normal")
@@ -492,7 +492,7 @@ class Window:
 					continue
 				if kind == "ask":
 					try:
-						value["answer"] = simpledialog.askstring(TITLE, value["text"] + "\n\nIt's kept until you close the tool, and never saved.", show="*", parent=self.root) or ""
+						value["answer"] = simpledialog.askstring(TITLE, value["text"] + "\n\nIt is kept until the tool is closed and is never saved.", show="*", parent=self.root) or ""
 					finally:
 						value["done"].set()
 					continue
@@ -507,9 +507,9 @@ class Window:
 					self.secrets.forget()
 					messagebox.showerror(TITLE, str(value), parent=self.root)
 				elif isinstance(value, system_access.ConnectionLost):
-					messagebox.showerror(TITLE, "%s\n\nThis check stopped before the end, so there's no result. Run it again: the tool connects again by itself." % value, parent=self.root)
+					messagebox.showerror(TITLE, "%s\n\nThis check stopped before the end, so there is no result. Run it again: the tool connects again by itself." % value, parent=self.root)
 				elif isinstance(value, OSError):
-					messagebox.showerror(TITLE, "That didn't work: %s\n\nCheck the network connection and any proxy." % value, parent=self.root)
+					messagebox.showerror(TITLE, "That did not work: %s\n\nCheck the network connection and any proxy." % value, parent=self.root)
 				else:
 					messagebox.showerror(TITLE, crash_log.explain(value), parent=self.root)
 		except queue.Empty:
@@ -534,8 +534,8 @@ class Window:
 			paths, trouble = outputs.deliver(self.args.ini, result)
 			saved = trouble or ("Saved under Past checks: %s" % paths[0].name if len(paths) == 1 and paths[0].parent in history.folders() else "Saved: %s" % ", ".join(str(path) for path in paths))
 		except OSError as error:
-			crash_log.record("The run couldn't be saved to the history", error)
-			saved = "This run couldn't be saved under Past checks: the folder is read-only."
+			crash_log.record("The run could not be saved to the history", error)
+			saved = "This run could not be saved under Past checks: the folder is read-only."
 		saved = systems.quietly(systems.remember, self.args.ini, result, systems.addressOf(self.system, result)) or saved
 		count = len(gates.warnings(result))
 		if result["passed"]:
@@ -555,7 +555,7 @@ class Window:
 	def openGuide(self):
 		guide = gates.HOME / "User Guide.pdf"
 		if not guide.is_file():
-			messagebox.showinfo(TITLE, "The guide isn't in the tool's folder: %s" % guide, parent=self.root)
+			messagebox.showinfo(TITLE, "The guide is not in the tool's folder: %s" % guide, parent=self.root)
 			return
 		try:
 			if system_access.os.name == "nt":
@@ -563,11 +563,11 @@ class Window:
 			else:
 				subprocess.Popen(["xdg-open", str(guide)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 		except OSError as error:
-			crash_log.record("The guide couldn't be opened", error)
-			messagebox.showinfo(TITLE, "The guide couldn't be opened from here. You'll find it at %s" % guide, parent=self.root)
+			crash_log.record("The guide could not be opened", error)
+			messagebox.showinfo(TITLE, "The guide could not be opened from here. You will find it at %s" % guide, parent=self.root)
 
 	def updateFeed(self):
-		if not messagebox.askokcancel(TITLE, "This downloads the CVE list from nvd.nist.gov and www.cisa.gov.\n\nThe first time takes a few minutes and about 300 MB. After that it's a small update, as long as the list is less than a week old.\n\nNothing about this computer is sent.", parent=self.root):
+		if not messagebox.askokcancel(TITLE, "This downloads the CVE list from nvd.nist.gov and www.cisa.gov.\n\nThe first time takes a few minutes and about 300 MB. After that it is a small update, as long as the list is less than a week old.\n\nNothing about this computer is sent.", parent=self.root):
 			return
 		self.work("Updating the CVE list", lambda say: cve_feed.update(gates.feedTarget(), say, network=self.system.network), self.feedReady)
 
@@ -634,7 +634,7 @@ def start(args, system):
 		try:
 			ctypes.windll.shcore.SetProcessDpiAwareness(1)
 		except (AttributeError, OSError) as error:
-			crash_log.record("Sharp text on high-resolution screens isn't available", error)
+			crash_log.record("Sharp text on high-resolution screens is not available", error)
 	root = tk.Tk()
 	crash_log.watch(root, lambda text: messagebox.showerror(TITLE, text, parent=root))
 	Window(root, args, system)

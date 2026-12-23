@@ -4,7 +4,7 @@ RED, WARNING, NOTE, PASS, NA = "red", "warning", "note", "pass", "na"
 
 
 class CantTell(Exception):
-	"""A question the system couldn't answer, worded for the person. The gate that asked counts as failed."""
+	"""A question the system could not answer, worded for the person. The gate that asked counts as failed."""
 
 
 def option(key, label, kind, default, **more):

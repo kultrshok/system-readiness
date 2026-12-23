@@ -23,7 +23,7 @@ UNUSED = ["include", "share", "libs", "Scripts", "Lib/test", "Lib/idlelib", "Lib
 
 
 def aside(path):
-	"""Old builds move away, they aren't deleted."""
+	"""Old builds move away, they are not deleted."""
 	if path.exists():
 		place = DIST / "_old" / datetime.now().strftime("%Y%m%d-%H%M%S%f")
 		place.mkdir(parents=True)
@@ -37,7 +37,7 @@ def python(target):
 
 
 def scrub(folder):
-	"""uv writes the build computer's folder into a few Python settings files. Take it out, and prove that it's gone."""
+	"""uv writes the build computer's folder into a few Python settings files. Take it out, and prove that it is gone."""
 	needles = {str(path).encode() for path in (DIST, ROOT, Path.home())} | {str(path).replace("\\", "\\\\").encode() for path in (DIST, ROOT)}
 	for path in folder.rglob("*"):
 		if path.is_symlink() or not path.is_file():

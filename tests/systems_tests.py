@@ -60,7 +60,7 @@ class ListOfSystems(SystemsCase):
 			systems.remember(self.ini, checked(scene, name))
 			systems.remember(self.ini, checked(scene, name.upper()))
 		self.assertEqual(self.names(), [("THREE", "blocked"), ("TWO", "warnings"), ("ONE", "passed")])
-		self.assertEqual(systems.summary(self.list()), "3 systems: 1 passed, 1 passed with warnings, 1 blocked, 0 couldn't be checked")
+		self.assertEqual(systems.summary(self.list()), "3 systems: 1 passed, 1 passed with warnings, 1 blocked, 0 could not be checked")
 		self.assertEqual(list((self.place / "list").glob("*.tmp")), [])
 
 	def testNewestCountsWhateverTheOrder(self):
@@ -76,7 +76,7 @@ class ListOfSystems(SystemsCase):
 		self.assertEqual(self.list(), [])
 
 	def testSameNameAtAnotherAddressIsAnotherSystem(self):
-		# many switches are called Switch. A good one mustn't hide a bad one
+		# many switches are called Switch. A good one must not hide a bad one
 		systems.remember(self.ini, checked("windows-blocked", "Switch", via="SSH to 10.0.0.5"))
 		systems.remember(self.ini, checked("windows-pass", "Switch", via="SSH to 10.0.0.6"))
 		self.assertEqual([(row["address"], row["state"]) for row in self.list()], [("10.0.0.5", "blocked"), ("10.0.0.6", "passed")])
@@ -141,7 +141,7 @@ class ListOfSystems(SystemsCase):
 
 	def testAListThatCantBeWrittenDoesntStopTheRun(self):
 		(self.place / "list").write_text("in the way")
-		self.assertIn("isn't lost", systems.quietly(systems.remember, self.ini, checked("windows-pass", "one")))
+		self.assertIn("is not lost", systems.quietly(systems.remember, self.ini, checked("windows-pass", "one")))
 
 
 class Dashboard(SystemsCase):
@@ -213,7 +213,7 @@ class Dashboard(SystemsCase):
 		self.assertEqual(start("--export", str(self.place / "out"), "--force")[0], 0)
 		self.assertEqual(start("--forget", "nobody")[0], 2)
 		self.assertEqual(start("--forget", "ONE")[0], 1)
-		# a device in a list that doesn't answer is on the list from then on
+		# a device in a list that does not answer is on the list from then on
 		(self.place / "devices.ini").write_text("[core]\nhost = 192.0.2.1\nkind = cisco-ios\n")
 		with mock.patch.object(network, "open", side_effect=remote.ConnectError("No answer")):
 			self.assertEqual(start("--devices", str(self.place / "devices.ini"))[0], 2)
@@ -252,7 +252,7 @@ class DashboardWindow(SystemsCase):
 		screen = systems_window.Systems(self.root, self.ini, left.append)
 		screen.frame.pack(fill="both", expand=True)
 		self.wait(screen)
-		self.assertIn("Nothing here yet", str(screen.status["text"]))
+		self.assertIn("No systems listed", str(screen.status["text"]))
 		Dashboard.fill(self)
 		screen.load()
 		self.wait(screen)

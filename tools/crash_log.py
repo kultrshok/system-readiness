@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 MAX_LOG_BYTES = 2_000_000
-# a fault that repeats on every mouse move mustn't fill the disk
+# a fault that repeats on every mouse move must not fill the disk
 MAX_ENTRIES = 1000
 MAX_LINE = 600
 MAX_LINES = 200
@@ -28,7 +28,7 @@ lock = threading.Lock()
 
 
 def install(app, context=None, folder=None):
-	"""Start logging to <settings folder>\\<app>\\logs\\errors.log. `context` returns a short text about what's loaded, `folder` is used instead when it can be written to."""
+	"""Start logging to <settings folder>\\<app>\\logs\\errors.log. `context` returns a short text about what is loaded, `folder` is used instead when it can be written to."""
 	state.update(app=app, context=context, entries=0)
 	base = Path(os.environ.get("APPDATA") or Path.home() / ".config")
 	for folder in ([Path(folder)] if folder else []) + [base / app / "logs", Path(tempfile.gettempdir()) / (app + "-logs")]:
@@ -45,12 +45,12 @@ def install(app, context=None, folder=None):
 	sys.unraisablehook = lambda args: record("Cleaning up failed", args.exc_value)
 	if state["path"]:
 		try:
-			# a crash inside Python itself can't run any code, so the file has to be open beforehand
+			# a crash inside Python itself cannot run any code, so the file has to be open beforehand
 			keepSmall(state["path"].with_name("hard_crash.log"))
 			state["hardFile"] = open(state["path"].with_name("hard_crash.log"), "a", encoding="utf-8")
 			faulthandler.enable(state["hardFile"])
 		except (OSError, RuntimeError, ValueError) as error:
-			record("Hard crashes can't be logged", error)
+			record("Hard crashes cannot be logged", error)
 	write("started", "%s %s, Python %s, %s" % (app, version(), platform.python_version(), platform.platform()))
 	return state["path"]
 
@@ -103,7 +103,7 @@ def record(where, error=None):
 			text += "\n" + "".join(traceback.format_exception(error))
 		write("error" if error is not None else "note", text)
 	except Exception:
-		# the logger is the last resort, so there's nowhere left to report to
+		# the logger is the last resort, so there is nowhere left to report to
 		pass
 
 

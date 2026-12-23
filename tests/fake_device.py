@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# fake_device: a made-up network device on the other end of a terminal. The tests start it in place of ssh.
+# fake_device: a simulated network device on the other end of a terminal. The tests start it in place of ssh.
 """python fake_device.py <scenario.json> [prompt] [the line that turns paging off]"""
 
 import json

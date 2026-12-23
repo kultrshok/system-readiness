@@ -1,51 +1,91 @@
 # System Readiness 1.0.0
 
-Checks a Windows or Linux system, a network device or a cloud appliance against a set of gates before it goes to work, tells you why anything failed and how to fix it, and writes a certificate when it passes.
+Evaluates a Windows or Linux system, network device or cloud appliance against a set of gates, reports each failure with remediation steps, and issues a PDF certificate when no gate is red.
 
-Nothing to install, no admin rights, no dependencies. It only looks. It never changes the system.
+Self-contained: no installation, no administrator rights, no dependencies. Read only on the target.
 
-## Start
+Full manual: `User Guide.pdf`.
 
-| System | What to do |
-|---|---|
-| Windows | Unzip the folder, double-click `System Readiness.cmd` |
-| Linux with a desktop | Unpack it, run `./system-readiness.sh` |
-| Linux server | The same command walks you through in the terminal |
-| Just practicing | `Try a Simulation.cmd`, or `./system-readiness.sh --simulate tests/scenarios/amazon-blocked.json` |
-| Another system | **Another system** in the window, or `--remote web01`. Linux over SSH, Windows over PowerShell remoting. IP addresses work too |
-| A switch, router or firewall | **Another system**, pick the make. Or `--device core-sw01 --kind cisco-ios --user me` |
-| An appliance in Azure | The same, with its Azure resource ID. **Find in Azure** or `--find-azure azure-devices.ini` lists them all |
-| All your network devices | Copy `devices.example.ini` to `devices.ini`, fill it in, then `--devices devices.ini` |
-| See all your systems at once | **Dashboard** in the window, or `--systems` |
-| From a share or a stick | Start it from there. Several computers can use one copy at the same time |
-| Every computer you have | Group Policy, see `gpo/README.md` |
-| CrowdStrike Fusion SOAR | The Foundry app, see `foundry/README.md` in the source or its own download |
+## Contents
 
-`User Guide.pdf` is the technical manual, with screenshots: use, deployment, credentials and command line reference.
+- [Quick start](#quick-start)
+- [Standard gates](#standard-gates)
+- [Network devices and Azure](#network-devices-and-azure)
+- [System list and reports](#system-list-and-reports)
+- [Unattended operation and data](#unattended-operation-and-data)
+- [JSON result](#json-result)
+- [Test status](#test-status)
+
+## Quick start
+
+Windows: extract the zip and run `System Readiness.cmd`.
+
+Linux shell (opens the window on a desktop, runs in the terminal otherwise):
+
+```sh
+./system-readiness.sh
+```
+
+Test mode, Windows: `Try a Simulation.cmd`. Linux shell:
+
+```sh
+./system-readiness.sh --simulate tests/scenarios/amazon-blocked.json
+```
+
+Remote system (SSH for Linux, PowerShell remoting for Windows), Command Prompt:
+
+```bat
+"System Readiness.cmd" --remote <host> --user <name>
+```
+
+Network device, Command Prompt:
+
+```bat
+"System Readiness.cmd" --device <host> --kind <kind> --user <name>
+```
+
+All network devices listed in `devices.ini` (start from `devices.example.ini`):
+
+```bat
+"System Readiness.cmd" --devices devices.ini
+```
+
+Azure discovery:
+
+```bat
+"System Readiness.cmd" --find-azure azure-devices.ini
+```
+
+System list:
+
+```bat
+"System Readiness.cmd" --systems
+```
+
+The tool also runs from a share or removable drive, and several computers can use one copy at once. Group Policy deployment: `gpo/README.md`. Falcon Fusion SOAR: the Foundry app, `foundry/README.md` in the source or its own download.
 
 ## Standard gates
 
-A suite of common tools was selected as a draft. Swap them for the ones you use: every gate can be changed, switched off or removed, and you can add your own.
+A draft set built on common tools. Every gate can be changed, disabled or removed, and you can add your own.
 
 | Gate | If it fails |
 |---|---|
 | CrowdStrike agent installed and running | Red |
-| System updates installed, no restart waiting, system still supported | Red |
+| System updates installed, no restart pending, release still supported | Red |
 | No known CVEs in installed software | Red |
-| Cloudflare in place when the system is internet facing. Servers only | Red |
+| Cloudflare in front of internet facing servers | Red |
 | Zscaler agent installed | Red |
 | Tanium agent installed | Red |
 | Cribl agent installed | Warning |
 
-Network devices and cloud appliances have gates of their own, see below.
+Red blocks the certificate. A warning is printed on it. A gate that cannot be evaluated is red. A stopped Zscaler, Tanium or Cribl agent is a warning; a stopped CrowdStrike sensor is red.
 
-Red blocks the certificate. A warning is printed on it. Something that can't be checked counts as failed.
+Workstation or server role is detected automatically: from Windows itself, or on Linux from the edition, hardware type and default boot target. When in doubt the role is server, which receives more checks.
 
-The tool tells workstations and servers apart. Windows says which one it is. On Linux it goes by the edition, the kind of computer and whether it starts with a desktop. In doubt it's a server, because servers get more checks. Under **Edit gates** you pick for each gate whether it's for workstations, servers or both.
+Edit gates in **Edit gates** or `gates.json`. Gate types: agent or service, program or package, file or folder, network port, registry value, question.
 
-Change all of it under **Edit gates**, or in `gates.json`. The kinds you can add: agent or service, program or package, file or folder, network port, registry value, question.
-
-Already have your own `gates.json`? It keeps working as it is. New standard gates only show up after **Back to the standard gates**, or when you add them yourself.
+> [!NOTE]
+> An existing `gates.json` does not pick up new standard gates after an upgrade. Add them by hand, or use **Back to the standard gates**, which discards your changes.
 
 ## Network devices and Azure
 
@@ -55,88 +95,96 @@ Already have your own `gates.json`? It keeps working as it is. New standard gate
 | Cisco NX-OS, Arista EOS, Palo Alto PAN-OS, Fortinet FortiOS | yes | yes |
 | Juniper Junos, Aruba AOS-CX and AOS-S, Check Point Gaia | | yes |
 | F5 BIG-IP, Cisco Meraki | yes | |
-| Anything else | SNMP only: version and ports | |
+| Other | SNMP only: version and ports | |
 
-SNMP (v2c, or v3 with SHA and AES-128) works as an extra way in for every make except Meraki. It can't tell much, so on its own most gates stay red.
+SNMP (v2c, or v3 with SHA and AES-128) supplements every make except Meraki. On its own most gates stay red.
 
 | Gate | If it fails |
 |---|---|
-| At or above the version you approved. Fill in yours under **Edit gates** | Warning |
-| No known CVEs in its software | Red |
-| Clock in sync | Red |
-| Logs sent to a server | Red |
-| No telnet, no plain HTTP, no SNMP name like public. SNMP v2c with its own name is a warning | Red |
-| Central sign-in | Warning |
+| At or above the approved version (set under **Edit gates**) | Warning |
+| No known CVEs | Red |
+| Clock synchronized | Red |
+| Remote logging configured | Red |
+| No telnet, plain HTTP or default SNMP community. SNMP v2c with a custom community is a warning | Red |
+| Central authentication | Warning |
 | Configuration saved | Red |
-| Hardware fine. High load is a warning | Red |
-| Failover partner ready, when there is one | Red |
+| Hardware healthy. High load is a warning | Red |
+| Failover partner ready, where one exists | Red |
 | Azure: running and healthy | Red |
-| Azure: management ports not open to the whole internet | Red |
-| Azure: IP forwarding on and routes that lead to the appliance | Red |
+| Azure: management ports not open to the internet | Red |
+| Azure: IP forwarding on and routes lead to the appliance | Red |
 | Azure: survives the loss of one machine or zone | Warning |
-| Azure Firewall, VPN gateway, Application Gateway: logs are kept | Red |
-| Azure Firewall, VPN gateway, Application Gateway: protection turned on | Red |
+| Azure Firewall, VPN gateway, Application Gateway: logs retained | Red |
+| Azure Firewall, VPN gateway, Application Gateway: protection enabled | Red |
 
-- **It only looks.** Show and get commands, GET requests. Two things look different and aren't: F5 answers a clock question through its `util/bash` address, and FortiGates with virtual domains need `config global` before they show their settings.
-- Use an account that may see the whole configuration, but not change it. F5 only answers the clock question to an administrator.
-- **Passwords:** SSH asks for its own. API keys and SNMP passwords come from environment variables or are asked once. They stay in memory. `devices.example.ini` has the names.
-- **Certificates:** most devices sign their own. The tool shows the fingerprint and sends nothing until you've confirmed that one.
-- **Azure:** your `az login` sign-in, or an app registration in `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`. The Reader role is enough. `AZURE_CLOUD` can be `public`, `usgov` or `china`. Appliances in AWS or Google Cloud are checked by their address, without the cloud side. Scale sets and Virtual WAN appliances aren't read yet.
-- **CVEs:** the first check of a network device downloads the whole CVE list once, about 300 MB. The list knows no Meraki and little about Arista and Check Point. Read the maker's page for those. Can't check a make? Name it under **Makes to leave out**, and the report says so.
-- `gates.json` from an earlier version keeps working. Network devices then get the standard network gates.
+- **Access:** show and get commands and GET requests only. F5 answers the clock query through its `util/bash` endpoint, and FortiGates with virtual domains require `config global` before settings are visible.
+- **Account:** full view of the configuration, no change rights. F5 requires an administrator for the clock query.
+- **Secrets:** SSH prompts for its own. API keys and SNMP passwords come from environment variables or a prompt and stay in memory. Variable names are in `devices.example.ini`.
+- **Certificates:** device certificates are usually self-signed. The tool shows the fingerprint and sends nothing until it is confirmed.
+- **Azure:** `az login`, or an app registration in `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`, with the Reader role. `AZURE_CLOUD` is `public`, `usgov` or `china`. AWS and Google Cloud appliances are checked by address only. Scale sets and Virtual WAN appliances are not read.
 
-## All your systems at once
+> [!NOTE]
+> The first network device check downloads the full CVE list, about 300 MB. CVE coverage is absent for Meraki and limited for Arista and Check Point; review vendor advisories. A make that cannot be checked can be listed under **Makes to leave out**, and the report states it.
 
-Every system you check goes on a list by itself. **Dashboard** shows that list in charts: how many are ready, where the problems are, which gates fail most, and how it went over the last weeks. Click a bar to see the systems behind it, click a system to see what's wrong and how to fix it.
+## System list and reports
 
-- **Blocks** are groups you name, such as Web servers or Branch office. Mark systems in the list and press **Put in a block**, or give the names a pattern under `[blocks]` in `settings.ini`.
-- **One list for a team:** set `systems_folder` in `settings.ini` to a share. Otherwise it's the `systems` folder beside the tool. `keep_systems = no` turns it off, `--no-save` skips one run.
-- **Checked before this version, or by Group Policy?** `--add-reports FOLDER`, or **Import reports**, puts saved checks on the list: the `history` folder, or the share with the reports.
-- A system that can't be reached any more shows up as "Couldn't be checked", not as passed. Simulations stay off the list.
-- Two systems with the same name but different addresses are two systems. One that you reach by name one day and by IP address the next can show up twice. Remove the one you don't need, or use `--forget NAME`.
-- **It's confidential.** The list and its reports say what's wrong with every system. Nothing is sent anywhere, so who can read them is up to where you put them.
+Every checked system is added to a list. **Dashboard** charts readiness, problem distribution, most frequent failing gates and the trend over recent weeks.
 
-**Export reports** or `--export FOLDER` writes four files. Add `--force` to replace the ones from last time, for example in a daily task.
+- **Blocks:** named groups. Assign with **Put in a block**, or by name pattern under `[blocks]` in `settings.ini`.
+- **Shared list:** set `systems_folder` in `settings.ini` to a share. Default is the `systems` folder beside the tool. `keep_systems = no` disables the list; `--no-save` skips one run.
+- **Import:** `--add-reports <folder>` or **Import reports** adds saved checks from `history` or a report share.
+- An unreachable system shows as "Couldn't be checked", not passed. Simulations are excluded.
+- One host reached by name and by IP address can appear twice. Remove the extra entry or use `--forget <name>`.
 
-| File | For |
+Export with **Export reports**, or from Command Prompt:
+
+```bat
+"System Readiness.cmd" --export <folder> --force
+```
+
+`--force` replaces existing files.
+
+| File | Contents |
 |---|---|
-| `dashboard.html` | People. The charts and the list on one page that works without internet |
-| `systems.csv` | Other tools. One line per system: `status` (`passed`, `warnings`, `blocked`, `unreached`), `system`, `address`, `block`, `os`, `role`, `checked`, `days_old`, `old`, `blocked_count`, `warning_count`, `blocked`, `warnings`, `first_checked`, `last_passed`, `reached_over`, `error` |
-| `findings.csv` | Ticket systems. One line per problem: `system`, `address`, `severity`, `gate_id`, `gate`, `finding`, `details`, `fix`, `checked` |
-| `systems.md` | Wikis and chat. The same as Markdown, with the steps to fix each problem |
+| `dashboard.html` | Charts and list on one offline web page |
+| `systems.csv` | One row per system: `status` (`passed`, `warnings`, `blocked`, `unreached`), `system`, `address`, `block`, `os`, `role`, `checked`, `days_old`, `old`, `blocked_count`, `warning_count`, `blocked`, `warnings`, `first_checked`, `last_passed`, `reached_over`, `error` |
+| `findings.csv` | One row per finding: `system`, `address`, `severity`, `gate_id`, `gate`, `finding`, `details`, `fix`, `checked` |
+| `systems.md` | The same in Markdown, with fix steps |
 
-The CSV files are UTF-8 with a byte order mark, so Excel opens them right. Columns are only added, never renamed. `--systems --json -` gives the list as JSON. `--max-age 30` marks checks older than 30 days as old. Exit code: 0 when every system passed, 1 when not.
+CSV files are UTF-8 with BOM. Columns are only added, never renamed. `--systems --json -` returns the list as JSON. `--max-age <days>` marks older checks as old. Exit code 0 when every system passed, 1 otherwise.
 
-## Good to know
+> [!NOTE]
+> The list and reports enumerate each system's weaknesses. The tool transmits them nowhere; access is governed by where you store them.
 
-- Windows programs and network devices are compared with a CVE list from nvd.nist.gov and www.cisa.gov. The comparing happens on your computer; what you run isn't sent anywhere. Linux uses the distribution's own advisories.
-- Every run is kept in `history/` as a base64 string with the checks and the certificate inside. Base64 isn't encryption: anyone with the string can read it.
-- No internet on the system: carry `cve.db` over from one that has it, then **Load CVE list**.
-- What gets written, where and how it runs unattended is in `settings.ini`.
-- For scripts: `--json -` gives only JSON, `--cli` gives text. Exit code 0 passed, 1 blocked, 2 couldn't run and says why. `--help` lists the rest.
-- One overview of all reports in a folder: `--collect FOLDER --to FOLDER --expected names.txt`.
-- Errors go to `%APPDATA%\SystemReadiness\logs\errors.log` or `~/.config/SystemReadiness/logs/errors.log`.
-- It was built and tested on made-up systems. Work through `REAL-TEST.md` before relying on it.
+## Unattended operation and data
 
-This product uses data from the NVD API but is not endorsed or certified by the NVD.
+- `settings.ini` controls outputs and unattended runs (`--scheduled`).
+- Windows software and network devices are matched locally against data from nvd.nist.gov and www.cisa.gov. Linux uses the distribution's advisories. The inventory is not transmitted.
+- Offline systems: copy `data/cve.db` from a connected system and use **Load CVE list**.
+- Scripting: `--json -` outputs JSON only, `--cli` text. Exit codes: 0 passed, 1 blocked, 2 could not run. `--help` lists all options.
+- Report overview: `--collect <folder> --to <folder> --expected <file>`.
+- Errors: `%APPDATA%\SystemReadiness\logs\errors.log` or `~/.config/SystemReadiness/logs/errors.log`.
 
-MIT license. See `LICENSE` and `THIRD-PARTY-NOTICES.md`.
+> [!NOTE]
+> Every run is stored in `history/` as base64, which is not encryption. Anyone with the string can read the findings.
 
-## The JSON for other programs
+## JSON result
 
-`--json FILE`, `--json -` or `json` under `formats` in `settings.ini`. `format` is `system-readiness-result` and `version` is 1. Within a version, fields are only added.
+`--json <file>`, `--json -`, or `json` under `formats` in `settings.ini`. `format` is `system-readiness-result`, `version` 1. Fields are only added within a version.
 
-| Field | What it is |
+| Field | Contents |
 |---|---|
 | `status` | `passed`, `blocked` or `error` |
 | `exit_code` | 0, 1 or 2 |
-| `system`, `os`, `role`, `time`, `via` | Which system, workstation, server or network, when, and how it was reached (empty = on the spot) |
-| `blocked`, `warned` | Names of the gates |
+| `system`, `os`, `role`, `time`, `via` | Target; role is workstation, server or network; `via` is empty for a local check |
+| `blocked`, `warned` | Gate names |
 | `gates` | Every gate with a stable `id`, `status` (`pass`, `warning`, `red`, `na`), `summary` and `findings` with `fix` steps and `links` |
-| `error` | Only with `status` `error`: why it couldn't run |
+| `error` | Reason, when `status` is `error` |
 
-## Before you rely on it
+## Test status
 
-It was tested on Windows 11 and Ubuntu, and against made-up systems for the rest. `REAL-TEST.md` is the checklist for trying it on your own test machines.
+Tested on Windows 11 and Ubuntu, and against simulated systems for the rest. Work through `REAL-TEST.md` on test targets before relying on it.
 
-CrowdStrike, Falcon, Tanium, Cribl, Cloudflare, Zscaler, Cisco, Azure and the other product names belong to their owners. This tool isn't made, endorsed or supported by them.
+This product uses data from the NVD API but is not endorsed or certified by the NVD. CrowdStrike, Falcon, Tanium, Cribl, Cloudflare, Zscaler, Cisco, Azure and other product names belong to their owners. This tool is not made, endorsed or supported by them.
+
+MIT license. See `LICENSE` and `THIRD-PARTY-NOTICES.md`.

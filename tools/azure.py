@@ -63,41 +63,41 @@ def cloud():
 
 # ------------------------------------------------------------ sign-in
 def appToken(login, manage):
-	"""(token, seconds it's valid) for the app registration in the environment."""
+	"""(token, seconds it is valid) for the app registration in the environment."""
 	tenant = os.environ["AZURE_TENANT_ID"].strip()
 	if not re.fullmatch(r"[\w.-]{1,100}", tenant):
-		raise ConnectError("AZURE_TENANT_ID isn't a tenant ID.")
+		raise ConnectError("AZURE_TENANT_ID is not a tenant ID.")
 	body = urlencode({"grant_type": "client_credentials", "client_id": os.environ["AZURE_CLIENT_ID"].strip(), "client_secret": os.environ["AZURE_CLIENT_SECRET"], "scope": manage + "/.default"}).encode("ascii")
 	status, data = device_api.webAnswer(urllib.request.Request("%s/%s/oauth2/v2.0/token" % (login, tenant), body, device_api.AGENT))
 	if status != 200:
-		raise ConnectError("Azure didn't accept the app registration (HTTP %d). Check AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET, and whether the secret has expired." % status)
+		raise ConnectError("Azure did not accept the app registration (HTTP %d). Check AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET, and whether the secret has expired." % status)
 	try:
 		answer = json.loads(data)
 		return answer["access_token"], float(answer.get("expires_in", 300))
 	except (ValueError, KeyError, TypeError) as error:
 		# the answer may hold the token, so only the kind of error is written down
-		crash_log.record("Azure's sign-in answer couldn't be read (%s)" % type(error).__name__)
-		raise ConnectError("Azure answered the sign-in in a form this tool doesn't know.") from None
+		crash_log.record("Azure's sign-in answer could not be read (%s)" % type(error).__name__)
+		raise ConnectError("Azure answered the sign-in in a form this tool does not know.") from None
 
 
 def commandLineToken(manage):
 	program = shutil.which("az")
 	# on Windows a program in the current folder would win. Only the installed one may answer
 	if program is None or Path(program).resolve().parent == Path.cwd():
-		raise ConnectError("There's no sign-in for Azure. Either set AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET for an app registration with the Reader role, or install the Azure command line and run az login.")
+		raise ConnectError("There is no sign-in for Azure. Either set AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET for an app registration with the Reader role, or install the Azure command line and run az login.")
 	try:
 		done = subprocess.run([program, "account", "get-access-token", "--resource", manage + "/", "--output", "json"], stdin=subprocess.DEVNULL, capture_output=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 		if done.returncode:
-			raise ConnectError("The Azure command line isn't signed in. Run az login, then try again.")
+			raise ConnectError("The Azure command line is not signed in. Run az login, then try again.")
 		return json.loads(done.stdout)["accessToken"], 300.0
 	except (OSError, subprocess.TimeoutExpired, ValueError, KeyError) as error:
 		# the answer holds the token, so only the kind of error is written down
 		crash_log.record("The Azure command line gave no sign-in (%s)" % type(error).__name__)
-		raise ConnectError("The Azure command line didn't answer as expected. Run az account show to see whether it works.") from None
+		raise ConnectError("The Azure command line did not answer as expected. Run az account show to see whether it works.") from None
 
 
 class Client:
-	"""Asks Azure. Answers are kept for two minutes, so many appliances of one subscription don't ask for the same list each time."""
+	"""Asks Azure. Answers are kept for two minutes, so many appliances of one subscription do not ask for the same list each time."""
 
 	def __init__(self):
 		self.login, self.manage = cloud()
@@ -123,8 +123,8 @@ class Client:
 		if status == 200:
 			return device_api.fromJson(data)
 		if status in (401, 403):
-			raise CantTell("Azure doesn't let this account see that (HTTP %d). It needs the Reader role on the subscription or resource group." % status)
-		raise CantTell("Azure doesn't know this resource. It may have been removed or moved." if status == 404 else "Azure answered with HTTP %d." % status)
+			raise CantTell("Azure does not let this account see that (HTTP %d). It needs the Reader role on the subscription or resource group." % status)
+		raise CantTell("Azure does not know this resource. It may have been removed or moved." if status == 404 else "Azure answered with HTTP %d." % status)
 
 	def get(self, path):
 		if not path.startswith("/"):
@@ -151,7 +151,7 @@ class Client:
 			address = page.get("nextLink")
 			if not address:
 				return found
-		raise CantTell("Azure's list doesn't end.")
+		raise CantTell("Azure's list does not end.")
 
 	def all(self, path):
 		return self.get(path).get("value", [])
@@ -165,7 +165,7 @@ class Simulated:
 
 	def get(self, path):
 		if path.lower() not in self.answers:
-			raise CantTell("Azure doesn't know this resource. It may have been removed or moved.")
+			raise CantTell("Azure does not know this resource. It may have been removed or moved.")
 		return self.answers[path.lower()]
 
 	def all(self, path):
@@ -198,7 +198,7 @@ def subscription(path):
 
 
 def maker(machine):
-	"""(kind or None, whether it's a network appliance) from what the machine was made from."""
+	"""(kind or None, whether it is a network appliance) from what the machine was made from."""
 	plan, image = machine.get("plan") or {}, (props(machine).get("storageProfile") or {}).get("imageReference") or {}
 	publisher = str(plan.get("publisher") or image.get("publisher") or "").lower()
 	offer = " ".join(str(part or "") for part in (plan.get("product"), plan.get("name"), image.get("offer"))).lower()
@@ -260,7 +260,7 @@ def letsIn(security, port, address):
 		sources = listOf(rule, "sourceAddressPrefix")
 		if str(rule.get("protocol", "*")).lower() not in ("*", "tcp") or not covers(rule, port):
 			continue
-		# when in doubt an allow counts and a deny doesn't
+		# when in doubt an allow counts and a deny does not
 		if not reaches(rule, address, allow) or not any(map(everyone if allow else lambda source: source.lower() in ("*", "internet", "0.0.0.0/0"), sources)):
 			continue
 		return allow, name
@@ -275,7 +275,7 @@ class Appliance:
 		try:
 			self.box = client.get(path)
 		except CantTell as error:
-			raise ConnectError("%s couldn't be read from Azure. %s" % (self.name, error)) from error
+			raise ConnectError("%s could not be read from Azure. %s" % (self.name, error)) from error
 		self.kind = maker(self.box)[0] if self.machine else None
 
 	@property
@@ -293,7 +293,7 @@ class Appliance:
 		return [(self.client.get(name), mine) for name in sorted(names)]
 
 	def doors(self, card):
-		"""How the internet can reach a card: (public address, private address, {port on the card: port outside} or None for all, whether it's shut without a rule)."""
+		"""How the internet can reach a card: (public address, private address, {port on the card: port outside} or None for all, whether it is shut without a rule)."""
 		found, first = [], ""
 		for place in props(card).get("ipConfigurations") or []:
 			private = props(place).get("privateIPAddress", "")
@@ -348,7 +348,7 @@ class Appliance:
 		return str(answer.get("availabilityState", "Unknown")), " ".join(str(answer.get("summary", "")).split())[:300]
 
 	def state(self):
-		"""([what's wrong], [what's good])."""
+		"""([what is wrong], [what is good])."""
 		bad, good = [], []
 		made = str(props(self.box).get("provisioningState", "unknown"))
 		(good if made == "Succeeded" else bad).append("setup: %s" % made)
@@ -409,7 +409,7 @@ class Appliance:
 		return found
 
 	def protection(self):
-		"""([what's weak], what's good)."""
+		"""([what is weak], what is good)."""
 		place = props(self.box)
 		policy = props(self.client.get(ident(place["firewallPolicy"]))) if place.get("firewallPolicy") else None
 		if self.type.endswith("azurefirewalls"):
@@ -421,7 +421,7 @@ class Appliance:
 			mode = str(settings.get("mode") or settings.get("firewallMode") or "")
 			return [] if on and mode == "Prevention" else ["Its web application firewall is %s." % ("only watching (%s), so it blocks nothing" % mode if on else "off")], "The web application firewall blocks attacks."
 		sku = str((place.get("sku") or {}).get("name", "unknown"))
-		return ["It's a Basic gateway: no IKEv2, no RADIUS sign-in and no way to set your own encryption."] if sku == "Basic" else [], "Gateway size %s." % sku
+		return ["It is a Basic gateway: no IKEv2, no RADIUS sign-in and no way to set your own encryption."] if sku == "Basic" else [], "Gateway size %s." % sku
 
 
 # ------------------------------------------------------------ finding them
@@ -430,7 +430,7 @@ def subscriptions(client):
 
 
 def discover(client, say=lambda text: None):
-	"""Every network appliance this account can see: [{"name", "azure", "kind", "label", "address"}], and what couldn't be read."""
+	"""Every network appliance this account can see: [{"name", "azure", "kind", "label", "address"}], and what could not be read."""
 	found, trouble = [], []
 	for number, row in enumerate(rows := subscriptions(client), 1):
 		say("Looking through subscription %d of %d" % (number, len(rows)))
@@ -451,8 +451,8 @@ def discover(client, say=lambda text: None):
 			for name, boxes in places.items():
 				found += [{"name": box["name"], "azure": ident(box), "kind": "auto", "label": LABELS["microsoft.network/" + name.lower()], "address": ""} for box in boxes]
 		except (CantTell, KeyError, TypeError, AttributeError) as error:
-			crash_log.record("A subscription couldn't be read", error)
-			trouble.append("%s: %s" % (row.get("displayName") or row["subscriptionId"], error if isinstance(error, CantTell) else "Azure answered in a form this tool doesn't know."))
+			crash_log.record("A subscription could not be read", error)
+			trouble.append("%s: %s" % (row.get("displayName") or row["subscriptionId"], error if isinstance(error, CantTell) else "Azure answered in a form this tool does not know."))
 	return found, trouble
 
 

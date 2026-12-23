@@ -25,8 +25,8 @@ def savePdf(root, result, data):
 	try:
 		return certificate.write(data, path)
 	except OSError as error:
-		crash_log.record("A PDF couldn't be saved", error)
-		messagebox.showerror(TITLE, "The PDF couldn't be saved there: %s" % error, parent=root)
+		crash_log.record("A PDF could not be saved", error)
+		messagebox.showerror(TITLE, "The PDF could not be saved there: %s" % error, parent=root)
 		return None
 
 
@@ -49,9 +49,9 @@ class PastChecks:
 		paste.pack(side="right")
 		ttk.Label(bar, text="Open from", style="Page.TLabel").pack(side="right", padx=(0, 8))
 		Tip(folder, "Shows every report in another folder, such as the share that Group Policy runs write to.")
-		Tip(self.pdfButton, "Saves the PDF from this run: the original certificate, or the fix list if it didn't pass.")
+		Tip(self.pdfButton, "Saves the PDF from this run: the original certificate, or the fix list if it did not pass.")
 		Tip(self.copyButton, "Copies this whole run, certificate included, as one line of base64 text. Paste it into a ticket and open it again later.")
-		Tip(paste, "Copied a check from a ticket or another machine? This opens whatever is on the clipboard.")
+		Tip(paste, "Opens a saved check from the clipboard.")
 		Tip(load, "Opens a saved check from another machine's history folder.")
 		self.status = ttk.Label(self.frame, style="Page.TLabel", padding=(20, 0))
 		self.status.pack(fill="x")
@@ -79,7 +79,7 @@ class PastChecks:
 			when = datetime.fromisoformat(result["time"]).strftime("%Y-%m-%d %H:%M")
 			item = self.table.insert("", "end", values=((result["system"] + (" (sim)" if result["simulated"] else "")), when, "Passed" if result["passed"] else "Blocked"), tags=("passed" if result["passed"] else "blocked",))
 			self.rows[item] = (path, result, pdf)
-		self.status.configure(text="%s saved in %s" % (gates.plural(len(self.rows), "check"), folder or " and ".join(str(f) for f in history.folders() if f.is_dir())) if self.rows else "There are no saved checks in %s." % folder if folder else "Nothing here yet. Every run you do gets saved by itself.")
+		self.status.configure(text="%s saved in %s" % (gates.plural(len(self.rows), "check"), folder or " and ".join(str(f) for f in history.folders() if f.is_dir())) if self.rows else "There are no saved checks in %s." % folder if folder else "No saved checks. Every run is saved automatically.")
 		if self.rows:
 			self.table.selection_set(next(iter(self.rows)))
 
@@ -113,18 +113,18 @@ class PastChecks:
 		try:
 			result, pdf = history.decode(string)
 		except history.RecordError as error:
-			crash_log.record("A record couldn't be opened", error)
+			crash_log.record("A record could not be opened", error)
 			messagebox.showerror(TITLE, str(error), parent=self.root)
 			return
 		self.table.selection_set(())
 		self.show(result, pdf, "".join(string.split()))
-		self.status.configure(text="Opened a check of %s. It isn't added to the list." % result["system"])
+		self.status.configure(text="Opened a check of %s. It is not added to the list." % result["system"])
 
 	def paste(self):
 		try:
 			string = self.root.clipboard_get()
 		except tk.TclError:
-			messagebox.showinfo(TITLE, "There's no text on the clipboard. Copy the check first, then press this again.", parent=self.root)
+			messagebox.showinfo(TITLE, "There is no text on the clipboard. Copy the check first, then press this again.", parent=self.root)
 			return
 		self.openString(string)
 
@@ -147,7 +147,7 @@ class PastChecks:
 	def copy(self):
 		self.root.clipboard_clear()
 		self.root.clipboard_append(self.string)
-		self.status.configure(text="Copied, %s characters. It's packed, not encrypted: anyone who has it can read it." % format(len(self.string), ","))
+		self.status.configure(text="Copied, %s characters. Base64, not encryption: anyone with the text can read it." % format(len(self.string), ","))
 
 	def savePdf(self):
 		result, pdf = self.shown

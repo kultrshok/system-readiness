@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # gates: the settings file, the kinds of gate, and the run that decides whether a system passes.
 """A gate is an entry in gates.json. Its `type` picks one of the kinds in TYPES, its `severity` says what a failure does:
-red blocks the certificate, warning is printed on it. A gate that can't be checked counts as failed, never as passed.
+red blocks the certificate, warning is printed on it. A gate that cannot be checked counts as failed, never as passed.
 """
 
 import copy
@@ -43,8 +43,8 @@ TYPES = {
 	"agent": {"label": "Agent or service", "options": [
 		option("windowsServices", "Windows service names (any one counts)", "lines", []),
 		option("linuxServices", "Linux service names (any one counts)", "lines", []),
-		option("windowsPaths", "Windows files or folders that show it's installed", "lines", []),
-		option("linuxPaths", "Linux files or folders that show it's installed", "lines", []),
+		option("windowsPaths", "Windows files or folders that show it is installed", "lines", []),
+		option("linuxPaths", "Linux files or folders that show it is installed", "lines", []),
 		STOPPED,
 	]},
 	"crowdstrike": {"label": "CrowdStrike Falcon sensor", "options": [
@@ -52,7 +52,7 @@ TYPES = {
 		option("healthSeverity", "Running, but reduced functionality or no agent ID (Linux, needs root)", "severity", RED),
 	]},
 	"os_updates": {"label": "System updates", "options": [
-		option("otherSeverity", "Updates waiting that aren't security updates", "severity", WARNING),
+		option("otherSeverity", "Updates waiting that are not security updates", "severity", WARNING),
 		option("restartSeverity", "Restart needed to finish updates", "severity", RED),
 		option("supportSeverity", "Operating system out of support", "severity", RED),
 		option("extendedSupport", "Paid extended support is in place (ESU, ELS, LTSS, Pro)", "yesno", False),
@@ -62,12 +62,12 @@ TYPES = {
 		option("autoUpdate", "Download the newest CVE list before checking (Windows)", "yesno", True),
 		option("maxAgeDays", "Oldest acceptable CVE list, in days", "number", 7, low=1, high=90),
 		option("minScore", "Lowest CVSS score that counts (0 = every CVE)", "number", 0, low=0, high=10),
-		option("unmatchedSeverity", "Programs that aren't in the CVE list", "severity", WARNING),
+		option("unmatchedSeverity", "Programs that are not in the CVE list", "severity", WARNING),
 		option("openSeverity", "Recent CVEs with no fixed version named, or disputed", "severity", WARNING),
 		option("accepted", "Accepted CVEs, one per line: CVE number, then the reason", "lines", []),
 	]},
 	"cloudflare": {"label": "Cloudflare for internet-facing systems", "options": [
-		option("unverifiedSeverity", "Said to be done, but couldn't be confirmed", "severity", WARNING),
+		option("unverifiedSeverity", "Said to be done, but could not be confirmed", "severity", WARNING),
 	]},
 	"software": {"label": "Program installed (Windows) or package (Linux)", "options": [
 		option("programName", "Program name starts with, or exact package name", "text", "", required=True),
@@ -94,15 +94,15 @@ TYPES = {
 	]},
 }
 WHY = {
-	"crowdstrike": "No sensor, no alarm. An attacker can sit on an unwatched system for weeks and nobody gets the call.",
-	"os_updates": "WannaCry spread in 2017 through a hole Microsoft had patched two months earlier. The systems it hit just hadn't installed the update.",
-	"cve_scan": "Attackers read the same CVE list we do. Once a fix is public, so is the map to everyone who skipped it.",
-	"cloudflare": "Anything on the internet gets scanned all day, every day. Cloudflare takes those hits so this system doesn't have to.",
+	"crowdstrike": "Without the sensor, malicious activity on this system raises no alert and can go undetected for weeks.",
+	"os_updates": "Unpatched vulnerabilities are a primary attack path. WannaCry (2017) used one that had been patched two months earlier.",
+	"cve_scan": "Published CVEs are public knowledge. Once a fix is released, unpatched systems are a known target.",
+	"cloudflare": "Internet facing systems are scanned continuously. Cloudflare absorbs and filters that traffic before it reaches the system.",
 }
 TYPES |= network_gates.TYPES
 WHY |= network_gates.WHY
 WHYTEXT = option("why", "Why it matters: shown when it fails and when the mouse rests on the gate", "text", "")
-HELP = option("help", "How to fix it, in your own words: one step per line, web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon:, SUSE:, or the maker of a network device such as Cisco: to show it only there", "lines", [])
+HELP = option("help", "Custom remediation steps: one step per line, web addresses become links. Start a line with Windows:, Linux:, Debian:, Red Hat:, Amazon:, SUSE:, or the maker of a network device such as Cisco: to show it only there", "lines", [])
 # network is only for questions: the other kinds are either for computers or for network devices
 PLATFORMS = ("both", "windows", "linux", "network")
 ROLES = ("both", "workstation", "server")
@@ -140,7 +140,7 @@ def cleanOption(spec, value, where):
 		return [line for line in (cleanText(item, where) for item in value) if line]
 	text = cleanText(value, where)
 	if spec.get("required") and not text:
-		raise SettingsError("%s can't be empty." % where)
+		raise SettingsError("%s cannot be empty." % where)
 	return text
 
 
@@ -154,7 +154,7 @@ def cleanGate(raw):
 	if not isinstance(ident, str) or not re.fullmatch(r"[a-z0-9-]{1,60}", ident):
 		raise SettingsError("%s: the id may only have a-z, 0-9 and dashes." % name)
 	if raw.get("type") not in TYPES:
-		raise SettingsError("%s: \"%s\" isn't a known kind of gate." % (name, str(raw.get("type"))[:40]))
+		raise SettingsError("%s: \"%s\" is not a known kind of gate." % (name, str(raw.get("type"))[:40]))
 	if raw.get("severity") not in (RED, WARNING):
 		raise SettingsError("%s: severity has to be red or warning." % name)
 	if not isinstance(raw.get("enabled", True), bool):
@@ -168,7 +168,7 @@ def cleanGate(raw):
 	given = raw.get("options", {})
 	specs = TYPES[raw["type"]]["options"]
 	if not isinstance(given, dict) or set(given) - {spec["key"] for spec in specs}:
-		raise SettingsError("%s has settings this kind of gate doesn't know." % name)
+		raise SettingsError("%s has settings this kind of gate does not know." % name)
 	options = {spec["key"]: cleanOption(spec, given.get(spec["key"], copy.copy(spec["default"])), name) for spec in specs}
 	return {
 		"id": ident, "name": name, "type": raw["type"], "enabled": raw.get("enabled", True), "severity": raw["severity"],
@@ -178,7 +178,7 @@ def cleanGate(raw):
 
 def cleanSettings(raw):
 	if not isinstance(raw, dict) or raw.get("version") != SETTINGS_VERSION or not isinstance(raw.get("gates"), list):
-		raise SettingsError("This isn't a gate settings file for this version of the tool.")
+		raise SettingsError("This is not a gate settings file for this version of the tool.")
 	if len(raw["gates"]) > MAX_GATES:
 		raise SettingsError("There can be at most %d gates." % MAX_GATES)
 	gates = [cleanGate(gate) for gate in raw["gates"]]
@@ -212,7 +212,7 @@ def load(path=None):
 			raise SettingsError("%s is too large to be a settings file." % path.name)
 		return cleanSettings(json.loads(path.read_text(encoding="utf-8-sig"))), path
 	except (OSError, ValueError) as error:
-		raise SettingsError("%s can't be read: %s" % (path, error)) from error
+		raise SettingsError("%s cannot be read: %s" % (path, error)) from error
 
 
 def save(settings, path):
@@ -231,9 +231,9 @@ def save(settings, path):
 			os.replace(work, place)
 			return place
 		except OSError as error:
-			crash_log.record("The settings couldn't be saved to %s" % place, error)
+			crash_log.record("The settings could not be saved to %s" % place, error)
 			if number == len(places):
-				raise SettingsError("The settings couldn't be saved to %s. Is the folder read-only?" % place) from error
+				raise SettingsError("The settings could not be saved to %s. Is the folder read-only?" % place) from error
 
 
 def newIdent(name, gates):
@@ -292,20 +292,20 @@ def refreshFeed(settings, system, say):
 			# a quick update needs the newest list as its starting point
 			shutil.copyfile(source, target)
 	except cve_feed.FeedError:
-		say("There's no CVE list yet, so the full one is downloaded")
+		say("There is no CVE list yet, so the full one is downloaded")
 	except OSError as error:
-		crash_log.record("The CVE list couldn't be copied", error)
+		crash_log.record("The CVE list could not be copied", error)
 	try:
 		cve_feed.update(target, say, network=system.network)
 		return ""
 	except (OSError, ValueError, KeyError, sqlite3.Error, cve_feed.FeedError) as error:
-		crash_log.record("The CVE list couldn't be updated", error)
-		return "The newest CVE list couldn't be downloaded (%s), so the one already here was used." % type(error).__name__
+		crash_log.record("The CVE list could not be updated", error)
+		return "The newest CVE list could not be downloaded (%s), so the one already here was used." % type(error).__name__
 
 
 # ------------------------------------------------------------ findings
 class Findings(list):
-	"""What a gate found. Nothing worse than a note means it passed."""
+	"""What a gate found. No finding above a note means it passed."""
 
 	def __init__(self, gate, info):
 		super().__init__()
@@ -329,7 +329,7 @@ class Findings(list):
 		self.append({"severity": severity, "text": text, "items": list(items), "fix": list(steps), "links": fixes.cleanLinks(links)})
 
 	def skip(self, reason):
-		"""This gate isn't about this system. The report says why."""
+		"""This gate is not about this system. The report says why."""
 		self.skipped, self.headline = True, reason
 
 	def fail(self, text, items=(), fix=((), ())):
@@ -376,7 +376,7 @@ def agentState(system, services, paths):
 
 
 ASADMIN = (["Close the tool and start it again with admin rights (Windows) or with sudo (Linux). Checking another system? Sign in there with an admin account.", fixes.AGAIN], [])
-SETTINGS = (["Open Edit gates, choose this gate and fill in what's missing or wrong.", fixes.AGAIN], [])
+SETTINGS = (["Open Edit gates, choose this gate and fill in what is missing or wrong.", fixes.AGAIN], [])
 
 
 def installSteps(name):
@@ -387,24 +387,24 @@ def reportAgent(found, state, service, name, stoppedSeverity, missing=None, stop
 	if state == "running":
 		found.good = "Installed and running (service %s)." % service
 	elif state == "stopped":
-		found.add(stoppedSeverity, "%s is installed, but %s." % (name, "its service %s isn't running" % service if service else "none of its services were found"), fix=stopped)
+		found.add(stoppedSeverity, "%s is installed, but %s." % (name, "its service %s is not running" % service if service else "none of its services were found"), fix=stopped)
 	elif state == "unknown":
-		found.fail("%s is installed, but the state of its service couldn't be read. Try again with admin or root rights." % name, fix=readAgain or ASADMIN)
+		found.fail("%s is installed, but the state of its service could not be read. Try again with admin or root rights." % name, fix=readAgain or ASADMIN)
 	else:
-		found.fail("%s wasn't found on this system." % name, fix=missing)
+		found.fail("%s was not found on this system." % name, fix=missing)
 
 
 def checkAgent(system, info, gate, answers, found):
 	o = gate["options"]
 	services, paths = (o["windowsServices"], o["windowsPaths"]) if system.windows else (o["linuxServices"], o["linuxPaths"])
 	if not services and not paths:
-		found.fail("This gate has no service names or paths for this operating system, so it can't be checked.", fix=SETTINGS)
+		found.fail("This gate has no service names or paths for this operating system, so it cannot be checked.", fix=SETTINGS)
 		return
 	if not services:
 		if any(system.exists(path) for path in paths):
 			found.good = "Installed."
 		else:
-			found.fail("%s wasn't found on this system." % gate["name"], fix=installSteps(gate["name"]))
+			found.fail("%s was not found on this system." % gate["name"], fix=installSteps(gate["name"]))
 		return
 	state, service = agentState(system, services, paths)
 	reportAgent(found, state, service, gate["name"], o["stoppedSeverity"], installSteps(gate["name"]), (fixes.startSteps([service] if service else [], system.windows), []))
@@ -425,7 +425,7 @@ def checkCrowdstrike(system, info, gate, answers, found):
 		elif set(states.values()) == {"missing"} and not folder:
 			reportAgent(found, "missing", None, name, o["stoppedSeverity"], fixes.crowdstrikeSteps("missing", True))
 		elif "unknown" in states.values():
-			found.fail("The state of the CrowdStrike sensor couldn't be read. Try again with admin rights.", fix=ASADMIN)
+			found.fail("The state of the CrowdStrike sensor could not be read. Try again with admin rights.", fix=ASADMIN)
 		else:
 			found.add(o["stoppedSeverity"], "%s is installed, but not running: %s." % (name, some("%s is %s" % item for item in states.items() if item[1] != "running")), fix=fixes.crowdstrikeSteps("stopped", True))
 		return
@@ -435,14 +435,14 @@ def checkCrowdstrike(system, info, gate, answers, found):
 	if state != "running":
 		return
 	if not system.isAdmin():
-		found.note("Reduced functionality mode and the agent ID weren't checked: that needs root.")
+		found.note("Reduced functionality mode and the agent ID were not checked: that needs root.")
 		return
 	code, output = system.run(FALCONCTL, "-g", "--rfm-state")
 	mode = re.search(r"rfm-state\s*=\s*(true|false)", output, re.IGNORECASE)
 	if mode and mode.group(1).lower() == "true":
-		found.add(o["healthSeverity"], "The sensor runs in reduced functionality mode, so it isn't protecting this system. The kernel is probably newer than the sensor supports.", fix=fixes.reducedSteps())
+		found.add(o["healthSeverity"], "The sensor runs in reduced functionality mode, so it is not protecting this system. The kernel is likely newer than the sensor supports.", fix=fixes.reducedSteps())
 	elif not mode:
-		found.note("The sensor didn't say whether it's in reduced functionality mode.")
+		found.note("The sensor did not say whether it is in reduced functionality mode.")
 	code, output = system.run(FALCONCTL, "-g", "--aid")
 	ident = re.search(r"aid\s*=\s*\"?([0-9a-f]{32})", output, re.IGNORECASE)
 	if not ident or not ident.group(1).strip("0"):
@@ -474,7 +474,7 @@ def reportUpdates(found, security, other, o, steps):
 	if security:
 		found.fail("%s waiting." % plural(len(security), "security update"), security, steps(security))
 	if other:
-		found.add(o["otherSeverity"], "%s waiting that %s for security." % (plural(len(other), "update"), "isn't" if len(other) == 1 else "aren't"), other, steps(other))
+		found.add(o["otherSeverity"], "%s waiting that %s for security." % (plural(len(other), "update"), "is not" if len(other) == 1 else "are not"), other, steps(other))
 
 
 def windowsUpdates(system, info, found, o):
@@ -482,25 +482,25 @@ def windowsUpdates(system, info, found, o):
 	try:
 		updates = json.loads(output[output.index("{"):])["updates"] if code == 0 else None
 	except (ValueError, KeyError, TypeError) as error:
-		crash_log.record("The Windows Update answer couldn't be read", error)
+		crash_log.record("The Windows Update answer could not be read", error)
 		updates = None
 	if updates is None:
 		crash_log.record("Windows Update search failed (%s): %s" % (code, output[:2000]))
-		found.fail("Windows Update couldn't be searched, so missing updates are unknown. Check the connection to the update server.", [output.strip()[:300]] if output.strip() else [], fixes.searchFailed())
+		found.fail("Windows Update could not be searched, so missing updates are unknown. Check the connection to the update server.", [output.strip()[:300]] if output.strip() else [], fixes.searchFailed())
 	else:
 		label = lambda u: u["title"] + (" (hidden on this system)" if u["hidden"] else "")
 		security = [label(u) for u in updates if u["security"]]
 		reportUpdates(found, security, [label(u) for u in updates if not u["security"] and not u["optional"]], o, fixes.windowsUpdateSteps)
-		found.note("Optional and driver updates aren't counted.")
+		found.note("Optional and driver updates are not counted.")
 	keys = (r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired", r"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending")
 	return any(system.registry(key) for key in keys)
 
 
 def aptPending(system, found):
-	"""[(package, suites, new version, old version)], or None when the answer can't be trusted."""
+	"""[(package, suites, new version, old version)], or None when the answer cannot be trusted."""
 	code, output = system.run("apt", "list", "--upgradable", timeout=180)
 	if code != 0:
-		found.fail("The package manager couldn't list its updates.", [output.strip()[:300]], fixes.staleSteps("apt"))
+		found.fail("The package manager could not list its updates.", [output.strip()[:300]], fixes.staleSteps("apt"))
 		return None
 	return re.findall(r"^([^/\s]+)/(\S+) (\S+) \S+ \[upgradable from: ([^\]]+)\]", output, re.MULTILINE)
 
@@ -551,25 +551,25 @@ def rpmSecurity(system, tool, info, found):
 	code, output = system.run(tool, "-q", *rpmExtra(tool, info), "updateinfo", "list", which[0], timeout=600)
 	rows = re.findall(r"^\s*(\S+-\S+)\s+(?:security\s+)?(\S+?)(?:/Sec\.)?\s+(\S+\.(?:x86_64|noarch|i686|aarch64|ppc64le|s390x))\b", output, re.MULTILINE)
 	if code != 0:
-		found.fail("The package manager couldn't list its security advisories. It needs to reach its repositories.", [output.strip()[:300]], fixes.staleSteps(tool))
+		found.fail("The package manager could not list its security advisories. It needs to reach its repositories.", [output.strip()[:300]], fixes.staleSteps(tool))
 		return None
 	if not rows:
 		code, every = system.run(tool, "-q", *rpmExtra(tool, info), "updateinfo", "list", which[1], timeout=600)
 		if code != 0 or not re.search(r"\.(?:x86_64|noarch|i686|aarch64|ppc64le|s390x)\b", every):
-			found.fail("The repositories on this system don't publish security advisories, so missing fixes are unknown.", fix=(["Turn on the distribution's official repositories, or ask whoever runs your package mirror to include its advisory data (updateinfo).", fixes.AGAIN], []))
+			found.fail("The repositories on this system do not publish security advisories, so missing fixes are unknown.", fix=(["Turn on the distribution's official repositories, or have the package mirror publish its advisory data (updateinfo).", fixes.AGAIN], []))
 			return None
 	return rows
 
 
 def zypperList(system, found, days, command="list-patches"):
-	"""[(name, category)] from zypper's XML, or None when the answer can't be trusted."""
+	"""[(name, category)] from zypper's XML, or None when the answer cannot be trusted."""
 	stamp = system.newest("/var/cache/zypp/raw/*/repodata/*")
 	if stamp is None or system.now() - stamp > timedelta(days=days):
 		found.fail("The package list is %s." % ("missing" if stamp is None else "%d days old and the limit is %d" % ((system.now() - stamp).days, days)), fix=fixes.staleSteps("zypper"))
 		return None
 	code, output = system.run("zypper", "--non-interactive", "--xmlout", "--no-refresh", command, timeout=600)
 	if code != 0 or "<update-list" not in output:
-		found.fail("The package manager couldn't list its updates.", [re.sub(r"<[^>]+>", " ", output).strip()[:300]], fixes.staleSteps("zypper"))
+		found.fail("The package manager could not list its updates.", [re.sub(r"<[^>]+>", " ", output).strip()[:300]], fixes.staleSteps("zypper"))
 		return None
 	rows = []
 	for tag in re.findall(r"<update\s[^>]*>", output):
@@ -589,7 +589,7 @@ def packager(system):
 NO_PACKAGER = "This system has no package manager the tool knows (apt, dnf, yum or zypper), so missing updates are unknown."
 
 
-NO_PACKAGER_STEPS = ["Check this system for updates by hand, the way its maker describes.", "Then replace this gate with a question under Edit gates, so somebody confirms it."]
+NO_PACKAGER_STEPS = ["Check this system for updates by hand, the way its maker describes.", "Then replace this gate with a question under Edit gates, so that the result is confirmed manually."]
 
 
 def updateSteps(tool, info):
@@ -624,7 +624,7 @@ def linuxUpdates(system, info, found, o):
 	advisories = rpmSecurity(system, tool, info, found)
 	code, output = system.run(tool, "-q", *rpmExtra(tool, info), "check-update", timeout=600)
 	if code not in (0, 100):
-		found.fail("The package manager couldn't list its updates.", [output.strip()[:300]], fixes.staleSteps(tool))
+		found.fail("The package manager could not list its updates.", [output.strip()[:300]], fixes.staleSteps(tool))
 	else:
 		waiting = re.findall(r"^(\S+)\.(?:x86_64|noarch|i686|aarch64|ppc64le|s390x)\s+(\S+)\s+\S+\s*$", output.split("Obsoleting")[0], re.MULTILINE)
 		fixedPackages = sorted({row[2] for row in advisories or []})
@@ -638,7 +638,7 @@ def linuxUpdates(system, info, found, o):
 
 
 def supportEnd(system, info, extended):
-	"""(date, None) or (None, why it isn't known)."""
+	"""(date, None) or (None, why it is not known)."""
 	table = json.loads((TOOLS / "support_dates.json").read_text(encoding="utf-8"))
 	if system.windows:
 		edition = info["edition"].lower()
@@ -671,12 +671,12 @@ def checkUpdates(system, info, gate, answers, found):
 	if restart:
 		found.add(o["restartSeverity"], "Updates are installed, but a restart is needed before they take effect.", fix=fixes.restartSteps())
 	elif restart is None:
-		found.note("Whether a restart is needed couldn't be told.")
+		found.note("Whether a restart is needed could not be told.")
 	end = supportEnd(system, info, o["extendedSupport"])
 	if end is None:
-		found.add(WARNING, "The support end date of %s isn't known to this tool. Check it by hand." % info["name"], fix=(["Look up the end of support date for %s and make sure it still gets security fixes." % info["name"]], [("Support end dates", "https://endoflife.date/")]))
+		found.add(WARNING, "The support end date of %s is not known to this tool. Check it by hand." % info["name"], fix=(["Look up the end of support date for %s and make sure it still gets security fixes." % info["name"]], [("Support end dates", "https://endoflife.date/")]))
 	elif end < system.now().date():
-		found.add(o["supportSeverity"], "%s went out of support on %s, so new fixes no longer arrive%s." % (info["name"], end.isoformat(), "" if o["extendedSupport"] else " without paid extended support"), fix=fixes.supportSteps(info["name"], system.windows))
+		found.add(o["supportSeverity"], "%s went out of support on %s, so it receives no further fixes%s." % (info["name"], end.isoformat(), "" if o["extendedSupport"] else " without paid extended support"), fix=fixes.supportSteps(info["name"], system.windows))
 	found.good = "Up to date, no restart waiting%s." % (", supported until %s" % end.isoformat() if end else "")
 
 
@@ -704,7 +704,7 @@ def windowsCves(system, info, found, o, path):
 			after = sorted((cve["after"] for cve in sure if cve["after"] and not cve["fixed"]), key=software.versionKey)
 			fixed, last, partly = fixedIn[-1] if fixedIn else "", after[-1] if after else "", ""
 			if fixed and last and software.compare(last, fixed) >= 0:
-				# one record names a later version as still affected, so the first fixed one isn't enough
+				# one record names a later version as still affected, so the first fixed one is not enough
 				partly = "Version %s already fixes %d of the %d. The rest need something newer than %s." % (fixed, len(fixedIn), len(sure), last)
 				fixed = ""
 			worst = sorted(sure, key=lambda cve: (cve["exploited"], cve["score"], cve["id"]), reverse=True)
@@ -725,20 +725,20 @@ def windowsCves(system, info, found, o, path):
 	if unfixed:
 		found.add(o["openSeverity"], "Recent CVEs with no fixed version named, or disputed, for %s." % plural(len(unfixed), "program"), unfixed, ([
 			"Read each CVE page below: it says whether your version is affected and what the vendor advises.",
-			"If it doesn't apply, or the risk is accepted, add the CVE number and the reason under Edit gates, Known CVEs, Accepted CVEs.",
+			"If it does not apply, or the risk is accepted, add the CVE number and the reason under Edit gates, Known CVEs, Accepted CVEs.",
 		], fixes.cveLinks(sorted(openCves, key=lambda cve: cve["score"], reverse=True), "")))
 	if used:
-		found.add(WARNING, "%s accepted in the settings." % plural(len(used), "CVE"), ["%s: %s" % (name, accepted[name]) for name in sorted(used)], (["Check from time to time whether the reasons still hold. Remove a CVE from the list once it's fixed."], [(name, fixes.NVD + name) for name in sorted(used)[:fixes.MAX_LINKS]]))
+		found.add(WARNING, "%s accepted in the settings." % plural(len(used), "CVE"), ["%s: %s" % (name, accepted[name]) for name in sorted(used)], (["Check from time to time whether the reasons still hold. Remove a CVE from the list once it is fixed."], [(name, fixes.NVD + name) for name in sorted(used)[:fixes.MAX_LINKS]]))
 	if result["unmatched"]:
 		found.add(o["unmatchedSeverity"], "%s not in the CVE list, so not checked against it." % ("%s" % plural(len(result["unmatched"]), "program") + (" is" if len(result["unmatched"]) == 1 else " are")), result["unmatched"], ([
 			"Check each program on its vendor's site for a newer version or a security notice.",
-			"Uninstall the ones nobody needs.",
+			"Uninstall any that are not required.",
 			"If a program does have CVEs under another name, add it to tools/software_map.json.",
 		], [("Search the CVE database", "https://nvd.nist.gov/vuln/search")]))
 	if bad:
 		found.headline = "%s in %s." % (plural(len(counted), "known CVE"), plural(len(bad), "program"))
 	if result["hidden"]:
-		found.note("%s that Windows hides from the installed apps list %s in the CVE list either." % (plural(result["hidden"], "part"), "isn't" if result["hidden"] == 1 else "aren't"))
+		found.note("%s that Windows hides from the installed apps list %s in the CVE list either." % (plural(result["hidden"], "part"), "is not" if result["hidden"] == 1 else "are not"))
 	if old:
 		found.note("%s from before %d %s version, so %s left out." % (plural(old, "CVE record"), recent, "names no usable" if old == 1 else "name no usable", "it was" if old == 1 else "they were"))
 	found.good = "%s compared with the CVE list of %s, nothing open." % (plural(result["matched"], "program"), feed["date"].date().isoformat())
@@ -769,7 +769,7 @@ def linuxCves(system, info, found, o):
 			idents = [row[0] for row in advisories]
 	if rows:
 		found.fail("%s with a published fix still open." % plural(len(rows), "package"), rows, fixes.linuxUpdateSteps(tool, info, packages, idents))
-	found.note("Software installed outside the package manager (snap, flatpak, containers, /opt) isn't covered.")
+	found.note("Software installed outside the package manager (snap, flatpak, containers, /opt) is not covered.")
 	found.good = "No package has a published security fix waiting."
 
 
@@ -800,7 +800,7 @@ def cloudflareEvidence(system, host, online):
 		elif links:
 			problem.append("The Cloudflare tunnel on this system runs, but has no connection to Cloudflare.")
 		else:
-			unclear.append("The Cloudflare tunnel service runs, but its status page didn't answer.")
+			unclear.append("The Cloudflare tunnel service runs, but its status page did not answer.")
 	elif state != "missing":
 		problem.append("The Cloudflare tunnel service is installed, but not running.")
 	if host and online:
@@ -809,15 +809,15 @@ def cloudflareEvidence(system, host, online):
 		networks = cloudflareNetworks()
 		outside = [str(a) for a in public if not any(a in net for net in networks)]
 		if outside:
-			problem.append("%s points to %s, which isn't a Cloudflare address, so visitors get past Cloudflare." % (host, some(outside, 3)))
+			problem.append("%s points to %s, which is not a Cloudflare address, so visitors get past Cloudflare." % (host, some(outside, 3)))
 		elif not public:
-			unclear.append("%s %s from here." % (host, "only has internal addresses, as seen" if addresses else "couldn't be looked up"))
+			unclear.append("%s %s from here." % (host, "only has internal addresses, as seen" if addresses else "could not be looked up"))
 		else:
 			headers = system.webHeaders(host)
 			if headers and ("cf-ray" in headers or headers.get("server", "").lower() == "cloudflare"):
 				proof.append("%s points to Cloudflare and Cloudflare answered." % host)
 			else:
-				unclear.append("%s points to Cloudflare, but %s." % (host, "the reply didn't come from Cloudflare" if headers else "it didn't answer from here"))
+				unclear.append("%s points to Cloudflare, but %s." % (host, "the reply did not come from Cloudflare" if headers else "it did not answer from here"))
 	elif not proof:
 		unclear.append("No public host name was checked online, and no tunnel was confirmed on this system.")
 	return proof, problem, unclear
@@ -837,19 +837,19 @@ def checkCloudflare(system, info, gate, answers, found):
 	done = answers.get("done")
 	if done != "yes":
 		if done == "no":
-			found.fail("The system is internet facing and the Cloudflare setup isn't done.", fix=fixes.cloudflareSetup())
+			found.fail("The system is internet facing and the Cloudflare setup is not done.", fix=fixes.cloudflareSetup())
 		else:
 			found.fail("Not answered: is the Cloudflare setup done?", fix=fixes.answerSteps())
 		return
 	host = str(answers.get("host") or "").strip().rstrip(".").lower()
 	if host and not system_access.HOSTNAME.fullmatch(host):
-		found.fail("\"%s\" isn't a host name. Use a form like www.example.com." % host[:80], fix=(["Correct the host name in the questions. Leave out https:// and anything after the name.", fixes.AGAIN], []))
+		found.fail("\"%s\" is not a host name. Use a form like www.example.com." % host[:80], fix=(["Correct the host name in the questions. Leave out https:// and anything after the name.", fixes.AGAIN], []))
 		return
 	proof, problem, unclear = cloudflareEvidence(system, host, answers.get("online") is True)
 	if problem:
 		found.fail("The Cloudflare setup was said to be done, but the check disagrees.", problem, fixes.cloudflareWrong())
 	elif not proof:
-		found.add(gate["options"]["unverifiedSeverity"], "The Cloudflare setup was said to be done, but couldn't be confirmed.", unclear, fixes.cloudflareUnsure())
+		found.add(gate["options"]["unverifiedSeverity"], "The Cloudflare setup was said to be done, but could not be confirmed.", unclear, fixes.cloudflareUnsure())
 	elif unclear:
 		found.note("Not everything could be confirmed.", unclear)
 	found.good = "Internet facing with Cloudflare in place. " + " ".join(proof)
@@ -862,7 +862,7 @@ def checkSoftware(system, info, gate, answers, found):
 	if system.windows:
 		versions = [item["version"] for item in system.programs() if item["name"].lower().startswith(name.lower())]
 	elif not re.fullmatch(r"[A-Za-z0-9][\w.+:-]*", name):
-		found.fail("\"%s\" isn't a package name, so this gate can't be checked." % name, fix=SETTINGS)
+		found.fail("\"%s\" is not a package name, so this gate cannot be checked." % name, fix=SETTINGS)
 		return
 	elif packager(system) == "apt":
 		code, output = system.run("dpkg-query", "-W", "-f", "${db:Status-Status} ${Version}\\n", name)
@@ -870,18 +870,18 @@ def checkSoftware(system, info, gate, answers, found):
 	else:
 		code, output = system.run("rpm", "-q", "--qf", "%{VERSION}\\n", name)
 		if code is None:
-			found.fail("The installed packages couldn't be read.", fix=ASADMIN)
+			found.fail("The installed packages could not be read.", fix=ASADMIN)
 			return
 		versions = output.split() if code == 0 else []
 	if o["mustBe"] == "absent":
 		if versions:
 			found.fail("%s is installed (%s) and has to be absent." % (name, some(versions, 3)), fix=(["Uninstall it (admin): Settings, Apps, Installed apps." if system.windows else "Remove the package %s with the package manager (admin)." % name, fixes.AGAIN], []))
-		found.good = "%s isn't installed." % name
+		found.good = "%s is not installed." % name
 		return
 	if not versions:
-		found.fail("%s isn't installed." % name, fix=installSteps(name))
+		found.fail("%s is not installed." % name, fix=installSteps(name))
 	elif o["minVersion"]:
-		# an epoch such as 1: isn't part of the version people write down
+		# an epoch such as 1: is not part of the version people write down
 		low = [v for v in versions if software.compare(v.rpartition(":")[2], o["minVersion"]) < 0]
 		if low:
 			found.fail("%s %s is older than %s." % (name, some(low, 3), o["minVersion"]), fix=(["Update %s to %s or later (admin)." % (name, o["minVersion"]), fixes.AGAIN], []))
@@ -892,7 +892,7 @@ def checkFile(system, info, gate, answers, found):
 	o = gate["options"]
 	paths = o["windowsPaths"] if system.windows else o["linuxPaths"]
 	if not paths:
-		found.fail("This gate has no paths for this operating system, so it can't be checked.", fix=SETTINGS)
+		found.fail("This gate has no paths for this operating system, so it cannot be checked.", fix=SETTINGS)
 		return
 	there = [path for path in paths if system.exists(path)]
 	if o["mustBe"] == "present":
@@ -901,7 +901,7 @@ def checkFile(system, info, gate, answers, found):
 		found.good = "Found: %s." % some(there, 3)
 	else:
 		if there:
-			found.fail("Has to be absent, but was found: %s." % some(there, 3), fix=(["Find out what uses it, then remove it (admin).", fixes.AGAIN], []))
+			found.fail("Has to be absent, but was found: %s." % some(there, 3), fix=(["Identify what depends on it, then remove it (admin).", fixes.AGAIN], []))
 		found.good = "Not on this system, as required."
 
 
@@ -923,7 +923,7 @@ def checkRegistry(system, info, gate, answers, found):
 		return
 	value = system.registry(o["key"], o["valueName"])
 	if value is None:
-		found.fail("%s isn't set." % o["valueName"], fix=(["Set %s under HKEY_LOCAL_MACHINE\\%s to %s, through group policy or with regedit (admin)." % (o["valueName"], o["key"], o["expected"] or "an empty value"), fixes.AGAIN], []))
+		found.fail("%s is not set." % o["valueName"], fix=(["Set %s under HKEY_LOCAL_MACHINE\\%s to %s, through group policy or with regedit (admin)." % (o["valueName"], o["key"], o["expected"] or "an empty value"), fixes.AGAIN], []))
 	elif str(value).lower() != o["expected"].lower():
 		found.fail("%s is %s and has to be %s." % (o["valueName"], str(value)[:100], o["expected"]), fix=(["Set %s under HKEY_LOCAL_MACHINE\\%s to %s, through group policy or with regedit (admin)." % (o["valueName"], o["key"], o["expected"] or "an empty value"), fixes.AGAIN], []))
 	found.good = "%s is %s." % (o["valueName"], o["expected"])
@@ -935,7 +935,7 @@ def checkQuestion(system, info, gate, answers, found):
 	if answer not in ("yes", "no"):
 		found.fail("Not answered: %s" % o["question"], fix=fixes.answerSteps())
 	elif answer != o["expected"]:
-		found.fail("%s Answer: %s." % (o["question"], answer), fix=(["Do what the question asks about, then answer it with %s." % o["expected"], fixes.AGAIN], []))
+		found.fail("%s Answer: %s." % (o["question"], answer), fix=(["Complete the action described in the question, then answer %s." % o["expected"], fixes.AGAIN], []))
 	found.good = "%s Answer: %s." % (o["question"], answer)
 
 
@@ -950,10 +950,10 @@ def questions(gate):
 	"""What a gate asks the person. `when` names the answers that have to be given first."""
 	if gate["type"] == "cloudflare":
 		return [
-			dict(key="facing", text="Is this system internet facing?", kind="yesno", when={}, hint="Can anyone on the internet reach it: a website, an API, a VPN, a published port? Then it's yes. Not sure? Ask the network team, don't guess."),
-			dict(key="done", text="Is the Cloudflare setup done?", kind="yesno", when={"facing": "yes"}, hint="Is its traffic going through Cloudflare, by a proxied DNS record or a tunnel? If you don't know, it's no."),
-			dict(key="host", text="Public host name (optional)", kind="text", when={"facing": "yes", "done": "yes"}, hint="The name people type to reach it, like www.example.com. No https:// in front."),
-			dict(key="online", text="Check it online: one DNS lookup and one HTTPS request to that name", kind="check", when={"facing": "yes", "done": "yes"}, hint="Trust, but verify. This proves the name really points at Cloudflare."),
+			dict(key="facing", text="Is this system internet facing?", kind="yesno", when={}, hint="Yes if it is reachable from the internet through a website, API, VPN or published port. Confirm with the network team if unknown."),
+			dict(key="done", text="Is the Cloudflare setup done?", kind="yesno", when={"facing": "yes"}, hint="Yes if its traffic passes through Cloudflare by a proxied DNS record or a tunnel. If unknown, answer no."),
+			dict(key="host", text="Public host name (optional)", kind="text", when={"facing": "yes", "done": "yes"}, hint="The public host name, without https://."),
+			dict(key="online", text="Check it online: one DNS lookup and one HTTPS request to that name", kind="check", when={"facing": "yes", "done": "yes"}, hint="Verifies that the name resolves to Cloudflare."),
 		]
 	if gate["type"] == "question":
 		return [dict(key="answer", text=gate["options"]["question"], kind="yesno", when={}, hint=gate["why"] or "Answer for this system, as it is right now.")]
@@ -1000,16 +1000,16 @@ def runGate(system, info, gate, answers):
 			# the rest would only fail for the same reason and say nothing about the system
 			raise
 		except Exception as error:
-			crash_log.record("The gate %s couldn't be checked" % gate["id"], error)
-			found.fail("This gate couldn't be checked (%s). The details are in the error log." % type(error).__name__, fix=([
+			crash_log.record("The gate %s could not be checked" % gate["id"], error)
+			found.fail("This gate could not be checked (%s). The details are in the error log." % type(error).__name__, fix=([
 				"Run the checks again, with admin or root rights if you have them.",
-				"If it keeps happening, pass on the error log: %s" % (crash_log.state["path"] or "none could be written"),
+				"If it recurs, escalate with the error log: %s" % (crash_log.state["path"] or "none could be written"),
 			], []))
 	worst = max((RANK[item["severity"]] for item in found), default=0)
 	status = NA if found.skipped else {0: PASS, 1: WARNING, 2: RED}[worst]
 	return {
 		"id": gate["id"], "name": gate["name"], "severity": gate["severity"], "status": status, "why": gate["why"] or WHY.get(gate["type"], ""), "findings": list(found),
-		"summary": (found.headline or ("Not checked on a %s." % info["role"] if gate["role"] not in ("both", info["role"]) else "Doesn't apply to this operating system.")) if status == NA else found.good if status == PASS else found.headline or " ".join(item["text"] for item in found if item["severity"] != NOTE),
+		"summary": (found.headline or ("Not checked on a %s." % info["role"] if gate["role"] not in ("both", info["role"]) else "Does not apply to this operating system.")) if status == NA else found.good if status == PASS else found.headline or " ".join(item["text"] for item in found if item["severity"] != NOTE),
 	}
 
 

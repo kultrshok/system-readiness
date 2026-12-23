@@ -37,7 +37,7 @@ CERTIFICATES = ("/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/certs/ca-certifica
 # target_sw values that can apply to a program installed on Windows
 TARGETS = {"*", "-", "windows", "windows_10", "windows_11", "windows_server", "windows_nt", "x64", "x86"}
 NETWORK = {tuple(name.split(":")) for names in platforms.CPES.values() for name in names}
-# lists made before the tool knew network devices don't have this table
+# lists made before the tool knew network devices do not have this table
 HARDWARE = "create table if not exists hardware(cve integer, product integer, models text)"
 SCHEMA = """
 create table meta(key text primary key, value text);
@@ -78,7 +78,7 @@ def windowsRanges(record):
 				continue
 			if part != "a" and not (part == "o" and vendor == "microsoft" and product.startswith("windows")):
 				continue
-			# "-" means the record names no version, and a beta or service pack can't be told from an installed version number
+			# "-" means the record names no version, and a beta or service pack cannot be told from an installed version number
 			if version == "-" or (version != "*" and update not in ("*", "-")):
 				continue
 			limits = tuple(m.get(k) for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding"))
@@ -87,7 +87,7 @@ def windowsRanges(record):
 
 
 def networkRanges(record):
-	"""{range: the models it's limited to} for the network devices the tool knows."""
+	"""{range: the models it is limited to} for the network devices the tool knows."""
 	found = {}
 	for config in record.get("configurations", []):
 		names = [(m, splitCpe(m.get("criteria", ""))) for node in config.get("nodes", []) for m in node.get("cpeMatch", [])]
@@ -191,7 +191,7 @@ def addRecords(db, stream):
 
 
 def tlsContext():
-	"""The system's trusted certificates. The bundled Python doesn't know where every Linux distribution keeps them."""
+	"""The system's trusted certificates. The bundled Python does not know where every Linux distribution keeps them."""
 	context = ssl.create_default_context()
 	if os.name != "nt" and not os.environ.get("SSL_CERT_FILE") and not context.cert_store_stats()["x509_ca"]:
 		for path in CERTIFICATES:
@@ -224,7 +224,7 @@ def fetchFeed(name, folder):
 			return target, datetime.fromisoformat(meta["lastModifiedDate"])
 		# NVD swaps files on a schedule, so the two can briefly disagree
 		time.sleep(5 * attempt)
-	raise FeedError("The NVD file %s didn't match its published checksum." % name)
+	raise FeedError("The NVD file %s did not match its published checksum." % name)
 
 
 SWAP_TRIES, SWAP_WAIT = 20, 6
@@ -243,7 +243,7 @@ def swap(work, path):
 			os.replace(work, path)
 			return
 		except PermissionError:
-			# Windows doesn't replace a file that's open. A scan holds it for a few seconds
+			# Windows does not replace a file that is open. A scan holds it for a few seconds
 			if path.is_file() and info(path)["date"] >= date:
 				return
 			if not left:
@@ -301,7 +301,7 @@ def update(path, say=print, now=None, network=False):
 
 
 def sample(records, date, path):
-	"""A small list from made-up records, for simulations and tests."""
+	"""A small list from simulated records, for simulations and tests."""
 	path = Path(path)
 	path.unlink(missing_ok=True)
 	with closing(sqlite3.connect(path)) as db:
@@ -321,13 +321,13 @@ def address(path):
 
 def openList(path):
 	if not Path(path).is_file():
-		raise FeedError("There's no CVE list yet.")
+		raise FeedError("There is no CVE list yet.")
 	# a list is only ever replaced whole, never changed in place, so no locks are needed. On a share they'd be slow or refused
 	return sqlite3.connect(address(path) + "?mode=ro&immutable=1", uri=True)
 
 
 def info(path):
-	"""Date and size of a list. Raises FeedError when it isn't a usable list."""
+	"""Date and size of a list. Raises FeedError when it is not a usable list."""
 	try:
 		with closing(openList(path)) as db:
 			meta = dict(db.execute("select key, value from meta").fetchall())
@@ -341,7 +341,7 @@ def info(path):
 			raise FeedError("The CVE list has no usable date.")
 		return {"date": date, "count": count, "network": meta.get("network") == "1"}
 	except (sqlite3.Error, KeyError, ValueError, TypeError) as error:
-		raise FeedError("The CVE list can't be read (%s)." % type(error).__name__) from error
+		raise FeedError("The CVE list cannot be read (%s)." % type(error).__name__) from error
 
 
 def importList(source, path):
@@ -363,7 +363,7 @@ def importList(source, path):
 		os.replace(work, path)
 		return result
 	except (OSError, EOFError) as error:
-		raise FeedError("That file can't be read (%s)." % type(error).__name__) from error
+		raise FeedError("That file cannot be read (%s)." % type(error).__name__) from error
 	finally:
 		work.unlink(missing_ok=True)
 

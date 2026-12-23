@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# fixes: the plain-language steps and links shown when a gate fails. Text only, no checks.
+# fixes: the remediation steps and links shown when a gate fails. Text only, no checks.
 """Each function returns (steps, links). Steps are short sentences in order, links are (label, address) pairs."""
 
 import re
 
-ADMIN = "Steps marked (admin) need admin rights on Windows or sudo on Linux. Don't have them? Hand this list to someone who does."
+ADMIN = "Steps marked (admin) need admin rights on Windows or sudo on Linux. Without them, pass this list to an administrator."
 NVD = "https://nvd.nist.gov/vuln/detail/"
 EXPLOITED = ("CISA list of exploited CVEs", "https://www.cisa.gov/known-exploited-vulnerabilities-catalog")
-AGAIN = "Run the checks again to prove it worked."
+AGAIN = "Run the checks again to verify the fix."
 MAX_LINKS = 6
 
 
@@ -22,8 +22,8 @@ def cleanLinks(links):
 
 
 FEED_STEPS = ([
-	"Press Update CVE list. It needs to reach nvd.nist.gov and www.cisa.gov, through the proxy if there is one.",
-	"No internet here? Update the list on another computer, copy its data/cve.db over and use Load CVE list.", AGAIN,
+	"Select Update CVE list. It requires access to nvd.nist.gov and www.cisa.gov, through the proxy if there is one.",
+	"Offline system: update the list on a connected computer, copy its data/cve.db over and select Load CVE list.", AGAIN,
 ], [("NVD", "https://nvd.nist.gov/vuln/data-feeds")])
 
 
@@ -31,17 +31,17 @@ def cveSteps(name, version, fixed, after, advice, exploited, isWindows, partly="
 	"""`partly` says what an earlier version than `after` already fixes, `newer` is a later version installed beside this one."""
 	steps = []
 	if exploited:
-		steps.append("Start here. Attackers are already using at least one of these, so this one can't wait.")
+		steps.append("Priority: at least one of these is under active exploitation.")
 	if isWindows:
 		steps += [
 			"Open Settings, then Windows Update, and choose Check for updates. On a managed server, approve the newest cumulative update in your patch tool instead.",
 			"Install everything it offers (admin), then restart.",
 		]
 		if fixed:
-			steps.append("Check the build: press Windows+R and run winver. It has to show %s or later." % fixed.split(".", 2)[-1])
+			steps.append("Check the build: press Windows+R and run winver. The build must be %s or later." % fixed.split(".", 2)[-1])
 		return steps + [AGAIN]
 	if newer:
-		steps.append("Version %s is already installed next to it. Uninstall the old %s: Settings, Apps, Installed apps (admin). If a program still needs it, update that program first." % (newer, version))
+		steps.append("Version %s is already installed next to it. Uninstall the old %s: Settings, Apps, Installed apps (admin). If a program depends on it, update that program first." % (newer, version))
 		return steps + [AGAIN]
 	if fixed and re.fullmatch(r"\d{4}-\d\d-\d\d", fixed):
 		# some records name a day in place of a version
@@ -53,11 +53,11 @@ def cveSteps(name, version, fixed, after, advice, exploited, isWindows, partly="
 		if partly:
 			steps.append(partly)
 	else:
-		steps.append("There's no fixed version listed for %s yet. Read the CVE pages below and see what the vendor advises." % name)
+		steps.append("There is no fixed version listed for %s yet. See the CVE pages below for the vendor's guidance." % name)
 	steps.append(advice or "Get the update from the vendor's own site or your software portal, and install it over the current version (admin).")
-	steps.append("Nobody using it? Uninstall it: Settings, Apps, Installed apps. The safest program is the one that isn't there.")
+	steps.append("If it is not in use, uninstall it: Settings, Apps, Installed apps.")
 	if not fixed and not after:
-		steps.append("If it has to stay, get the risk accepted, then add the CVE number and the reason under Edit gates, Known CVEs, Accepted CVEs.")
+		steps.append("If it must remain, obtain risk acceptance, then add the CVE number and the reason under Edit gates, Known CVEs, Accepted CVEs.")
 	return steps + [AGAIN]
 
 
@@ -82,19 +82,19 @@ def windowsUpdateSteps(updates):
 	steps = [
 		"Open Settings, then Windows Update, and choose Check for updates.",
 		"Install everything it offers (admin). On a managed system, ask for the updates to be approved in your patch tool.",
-		"Restart when it asks, then run the checks again.",
+		"Restart when prompted, then run the checks again.",
 	]
 	if any("(hidden on this system)" in title for title in updates):
-		steps.insert(1, "An update is hidden on this system, so Windows Update won't offer it. Unhide it, or install it from the update catalog.")
+		steps.insert(1, "An update is hidden on this system, so Windows Update will not offer it. Unhide it, or install it from the update catalog.")
 	return steps, links
 
 
 def searchFailed():
 	return [
 		"Check that this system has a network connection and can reach its update server (Windows Update or WSUS).",
-		"Check that the Windows Update service isn't disabled: run services.msc and look for Windows Update.",
+		"Check that the Windows Update service is not disabled: run services.msc and look for Windows Update.",
 		"Checking this system from another computer? Some systems only answer this on the spot. Run the tool on the system itself.",
-		"Open Settings, then Windows Update, and choose Check for updates. Any error code shown there says more.",
+		"Open Settings, then Windows Update, and choose Check for updates. Note any error code shown there.",
 		AGAIN,
 	], [("Troubleshoot Windows Update", "https://learn.microsoft.com/troubleshoot/windows-client/installing-updates-features-roles/troubleshoot-windows-update-issues")]
 
@@ -107,7 +107,7 @@ RESTART_CHECK = {"apt": "ls /var/run/reboot-required", "dnf": "sudo dnf needs-re
 
 
 def family(info):
-	"""What people call it: Debian, Red Hat, Amazon or SUSE. Empty when it's none of them."""
+	"""What people call it: Debian, Red Hat, Amazon or SUSE. Empty when it is none of them."""
 	names = [info.get("id", "")] + info.get("like", [])
 	if info.get("id") == "amzn":
 		return "Amazon"
@@ -173,7 +173,7 @@ def linuxUpdateSteps(tool, info, packages=(), advisories=()):
 		"If it does, warn the people using it, then (admin): sudo reboot", AGAIN,
 	]
 	if tool == "dnf" and info["id"] == "amzn":
-		steps.insert(1, "Good to know: Amazon Linux stays on the release it was built with, so a plain dnf upgrade says \"Nothing to do\" while fixes are waiting. The --releasever=latest part gets you past that.")
+		steps.insert(1, "Note: Amazon Linux stays on the release it was built with, so a plain dnf upgrade reports \"Nothing to do\" while fixes are pending. --releasever=latest includes them.")
 		links.append(("How Amazon Linux releases work", "https://docs.aws.amazon.com/linux/al2023/ug/deterministic-upgrades-usage.html"))
 	return steps, links
 
@@ -187,7 +187,7 @@ def staleSteps(tool):
 
 
 def restartSteps():
-	return ["Save open work and warn anyone who's using this system.", "Restart it (admin). Until you do, the old, vulnerable code is still what's running.", AGAIN], []
+	return ["Notify users of this system and have them save open work.", "Restart it (admin). The vulnerable code stays loaded until the restart.", AGAIN], []
 
 
 def supportSteps(name, windows, page=""):
@@ -204,7 +204,7 @@ def startSteps(names, windows):
 		return [
 			"Open services.msc (admin) and find %s." % name if name else "Look in services.msc for the agent's service.",
 			"Set its startup type to Automatic, then choose Start.",
-			"If it stops again or isn't in the list, reinstall the agent.", AGAIN,
+			"If it stops again or is not in the list, reinstall the agent.", AGAIN,
 		]
 	return [
 		"Start it and keep it on after a restart (admin): sudo systemctl enable --now %s" % name if name else "The files are there but no service is set up, so reinstall the agent.",
@@ -219,21 +219,21 @@ def crowdstrikeSteps(state, windows, tool=None, info=None):
 	if state == "missing":
 		steps = ["Get the sensor installer from your software portal, or in the Falcon console under Host setup and management, Sensor downloads. Copy your customer ID (CID) from the same page."]
 		if windows:
-			steps += ["Install it from an admin command prompt (admin): WindowsSensor.exe /install /quiet /norestart CID=<your CID>", "Give it a few minutes to reach the cloud."]
+			steps += ["Install it from an admin command prompt (admin): WindowsSensor.exe /install /quiet /norestart CID=<your CID>", "Allow a few minutes for it to reach the cloud."]
 		else:
 			steps += [
-				"Pick the package made for %s. The wrong one can install fine and then protect nothing." % info["name"].split(" (")[0],
+				"Use the package built for %s. A mismatched package can install and provide no protection." % info["name"].split(" (")[0],
 				"Copy it to this system, go to that folder and install it (admin): %s" % (INSTALL.get(tool, INSTALL["dnf"]) % "falcon-sensor*"),
-				"Tell it who you are (admin): sudo /opt/CrowdStrike/falconctl -s --cid=<your CID>",
-				"Start it, now and after every restart (admin): sudo systemctl enable --now falcon-sensor",
-				"Check that it's alive: systemctl status falcon-sensor   has to say active (running).",
+				"Set the customer ID (admin): sudo /opt/CrowdStrike/falconctl -s --cid=<your CID>",
+				"Enable and start it (admin): sudo systemctl enable --now falcon-sensor",
+				"Verify the service: systemctl status falcon-sensor   has to say active (running).",
 			]
 		return steps + [AGAIN], CROWDSTRIKE
 	if windows:
 		return [
-			"Restart the system. The sensor's driver loads at startup and can't be started by hand.",
+			"Restart the system. The sensor's driver loads at startup and cannot be started manually.",
 			"Check it in a command prompt: sc query csagent   and   sc query CSFalconService. Both have to say RUNNING.",
-			"Still not running? Call your security team before you reinstall. Turning off the sensor is one of the first things an attacker does.", AGAIN,
+			"If it is still not running, escalate to the security team before reinstalling: disabling the sensor is a common attacker action.", AGAIN,
 		], CROWDSTRIKE
 	return startSteps(["falcon-sensor"], False), CROWDSTRIKE
 
@@ -241,7 +241,7 @@ def crowdstrikeSteps(state, windows, tool=None, info=None):
 def reducedSteps():
 	return [
 		"Update the sensor to the newest version your security team allows (admin): it has to support the running kernel.",
-		"If there's no newer sensor, start the previous kernel until there is one.",
+		"If no newer sensor is available, boot the previous kernel until one is released.",
 		"Check it (admin): sudo /opt/CrowdStrike/falconctl -g --rfm-state   has to say false.", AGAIN,
 	], CROWDSTRIKE
 
@@ -260,10 +260,10 @@ TUNNEL = ("Cloudflare Tunnel", "https://developers.cloudflare.com/cloudflare-one
 
 def cloudflareSetup():
 	return [
-		"Is the public domain in your Cloudflare account yet? If not, add it.",
+		"Add the public domain to the Cloudflare account if it is not there.",
 		"Publish the system through Cloudflare: either a DNS record with the proxy on (orange cloud), or a Cloudflare Tunnel, which needs no open inbound port.",
-		"Lock the back door: let the firewall accept web traffic only from Cloudflare's addresses. Otherwise attackers just walk around it.",
-		"Answer yes, fill in the public host name, tick the online check and run the checks again.",
+		"Restrict the firewall to accept web traffic only from Cloudflare's address ranges, so the proxy cannot be bypassed.",
+		"Answer yes, enter the public host name, select the online check and run the checks again.",
 	], [("Add a site to Cloudflare", "https://developers.cloudflare.com/fundamentals/manage-domains/add-site/"), PROXIED, TUNNEL, ("Cloudflare addresses for the firewall", "https://developers.cloudflare.com/fundamentals/concepts/cloudflare-ip-addresses/")]
 
 
@@ -271,13 +271,13 @@ def cloudflareWrong():
 	return [
 		"In the Cloudflare dashboard, open DNS and check that the record for this host name has the proxy on (orange cloud).",
 		"If the system uses a tunnel, start its service: Cloudflared in services.msc, or sudo systemctl enable --now cloudflared (admin).",
-		"DNS changes can take a few minutes to arrive. Then run the checks again.",
+		"DNS changes can take several minutes to propagate. Then run the checks again.",
 	], [PROXIED, TUNNEL]
 
 
 def cloudflareUnsure():
 	return [
-		"Fill in the public host name and tick the online check, then run the checks again.",
+		"Enter the public host name and select the online check, then run the checks again.",
 		"If this network only sees internal addresses, open the site from outside and look for the reply header cf-ray.",
 	], [PROXIED]
 

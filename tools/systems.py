@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # systems: remembers every system this tool has checked, and reports on all of them together.
 """One JSON file per system: its newest result, when it was first checked, when it last passed, one result a day for the charts, and its block.
-Nothing is sent anywhere. Simulations are left out, so made-up systems never end up in a report.
+Nothing is sent anywhere. Simulations are left out, so simulated systems never end up in a report.
 """
 
 import fnmatch
@@ -111,7 +111,7 @@ def read(path):
 			raise ValueError("too large")
 		return clean(json.loads(path.read_text(encoding="utf-8")))
 	except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError) as error:
-		crash_log.record("A system in the list couldn't be read: %s" % path.name, error)
+		crash_log.record("A system in the list could not be read: %s" % path.name, error)
 		return None
 
 
@@ -138,7 +138,7 @@ def everywhere(ini, change):
 		except OSError as error:
 			if number == len(places):
 				raise
-			crash_log.record("The list of systems beside the tool can't be written, so the user's folder is used", error)
+			crash_log.record("The list of systems beside the tool cannot be written, so the user's folder is used", error)
 
 
 def find(folder, name, address):
@@ -188,7 +188,7 @@ def remember(ini, result, address=None):
 
 
 def rememberMissed(ini, missed, listed=False):
-	"""Note systems that couldn't be checked: [(name, address, reason)]. Only names from a list of devices are added as new, a typing error isn't a system."""
+	"""Note systems that could not be checked: [(name, address, reason)]. Only names from a list of devices are added as new, a typing error is not a system."""
 	if not ini["keep_systems"] or not missed:
 		return
 	now = datetime.now().astimezone().isoformat(timespec="seconds")
@@ -207,20 +207,20 @@ def rememberMissed(ini, missed, listed=False):
 
 
 def quietly(action, *args, **more):
-	"""The list is a bonus: when it can't be written, the check itself still counts. Returns what went wrong, or ""."""
+	"""The list is secondary: when it cannot be written, the check itself still counts. Returns what went wrong, or ""."""
 	try:
 		action(*args, **more)
 		return ""
 	except OSError as error:
-		crash_log.record("The list of systems couldn't be written", error)
-		return "The list of systems couldn't be written (%s). The result itself isn't lost." % (error.strerror or type(error).__name__)
+		crash_log.record("The list of systems could not be written", error)
+		return "The list of systems could not be written (%s). The result itself is not lost." % (error.strerror or type(error).__name__)
 
 
 def addReports(ini, folder):
 	"""Add every saved check in a folder to the list, such as the history or the share that Group Policy runs write to. Returns (added, unreadable)."""
 	folder = Path(folder)
 	if not folder.is_dir():
-		raise gates.SettingsError("There's no folder %s." % folder)
+		raise gates.SettingsError("There is no folder %s." % folder)
 	if not ini["keep_systems"]:
 		raise gates.SettingsError("The list of systems is turned off: keep_systems = no in settings.ini.")
 	added, unreadable = 0, 0
@@ -228,7 +228,7 @@ def addReports(ini, folder):
 		try:
 			result = history.decode(history.read(path))[0]
 		except history.RecordError as error:
-			crash_log.record("A report couldn't be read: %s" % path.name, error)
+			crash_log.record("A report could not be read: %s" % path.name, error)
 			unreadable += 1
 			continue
 		if not result["simulated"]:
@@ -291,7 +291,7 @@ def count(rows):
 
 def summary(rows):
 	counts = count(rows)
-	return "%s: %d passed, %d passed with warnings, %d blocked, %d couldn't be checked" % (gates.plural(len(rows), "system"), counts[PASSED], counts[WARNINGS], counts[BLOCKED], counts[UNREACHED])
+	return "%s: %d passed, %d passed with warnings, %d blocked, %d could not be checked" % (gates.plural(len(rows), "system"), counts[PASSED], counts[WARNINGS], counts[BLOCKED], counts[UNREACHED])
 
 
 def forget(ini, name):
@@ -349,7 +349,7 @@ def cell(value):
 
 
 def openFindings(row):
-	"""(gate, finding) for everything that's red or a warning in the newest result."""
+	"""(gate, finding) for everything that is red or a warning in the newest result."""
 	return [(gate, finding) for gate in (row["result"] or {"gates": []})["gates"] for finding in gate["findings"] if finding["severity"] in (gates.RED, gates.WARNING)]
 
 
@@ -370,7 +370,7 @@ def md(text):
 
 def markdown(rows, when):
 	counts = count(rows)
-	lines = ["# System readiness: all systems", "", "Made %s. The newest check of each system." % when.strftime("%Y-%m-%d %H:%M"), "", "**Confidential.** This lists what's wrong with your systems. Share it only with people who fix them.", "", "| Result | Systems |", "|---|---|"]
+	lines = ["# System readiness: all systems", "", "Made %s. The newest check of each system." % when.strftime("%Y-%m-%d %H:%M"), "", "**Confidential.** This lists what is wrong with your systems. Share it only with people who fix them.", "", "| Result | Systems |", "|---|---|"]
 	lines += ["| %s | %d |" % (WORDS[state], counts[state]) for state in ORDER] + ["| All | %d |" % len(rows)]
 	blocks = sorted({row["block"] for row in rows if row["block"]}, key=str.lower)
 	if blocks:

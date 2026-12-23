@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Offline tests for network devices and cloud appliances: made-up devices, a made-up SSH screen, HTTPS and SNMP servers on this computer only.
+# Offline tests for network devices and cloud appliances: simulated devices, a simulated SSH screen, HTTPS and SNMP servers on this computer only.
 import base64
 import contextlib
 import hashlib
@@ -44,7 +44,7 @@ from common import CantTell
 
 SCENARIOS = ROOT / "tests" / "scenarios"
 NETWORK = sorted(path.stem for path in SCENARIOS.glob("*.json") if json.loads(path.read_text(encoding="utf-8"))["platform"] == "network")
-# makes the CVE list says nothing about, so their gate can't pass
+# makes the CVE list says nothing about, so their gate cannot pass
 NOT_LISTED = {"aruba-aos-pass", "cisco-meraki-pass"}
 MACHINE = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Compute/virtualMachines/fw-az01"
 
@@ -146,7 +146,7 @@ class NetworkNeverPassesUnchecked(unittest.TestCase):
 			for text, answer in (("Hello world\n" * 9, {"results": {}}), ("% Invalid input detected at '^' marker.", {"error": {}})):
 				found = statuses(network.SimNetwork(dict(data, commands=Always(text), rest=Always(answer))))
 				good = {ident for ident, status in found.items() if status == "pass" and data["kind"] not in always.get(ident, ())}
-				# a model that doesn't know the command for pairs has none
+				# a model that does not know the command for pairs has none
 				self.assertLessEqual(good, {"network-peer"} if text.startswith("%") else set(), (name, text[:20]))
 
 	def testHalfAConfigurationIsNoConfiguration(self):
@@ -341,7 +341,7 @@ class Screens(unittest.TestCase):
 		return system
 
 	def testFindsOutWhatItIsAndReadsEveryPage(self):
-		for name, prompt, plain in (("cisco-ios-pass", "core-sw01#", "terminal length 0"), ("juniper-junos-pass", "admin@edge-srx01> ", "set cli screen-length 0"), ("fortinet-fortios-pass", "fw-fg01 # ", "pages can't be turned off here")):
+		for name, prompt, plain in (("cisco-ios-pass", "core-sw01#", "terminal length 0"), ("juniper-junos-pass", "admin@edge-srx01> ", "set cli screen-length 0"), ("fortinet-fortios-pass", "fw-fg01 # ", "pages cannot be turned off here")):
 			with self.subTest(name):
 				system = self.connect(name, prompt, plain)
 				self.assertEqual(system.kind, raw(name)["kind"])
@@ -430,7 +430,7 @@ class DeviceApis(unittest.TestCase):
 		for kind, more in (("fortinet-fortios", {}), ("f5-bigip", {"user": "me"}), ("arista-eos", {"user": "me"}), ("paloalto-panos", {})):
 			with self.assertRaises(remote.ConnectError) as caught:
 				self.open(kind, lambda *args: (401, "no"), **more)
-			self.assertIn("didn't accept the sign-in", str(caught.exception))
+			self.assertIn("did not accept the sign-in", str(caught.exception))
 			self.assertNotIn("example-key", str(caught.exception))
 
 	def check(self, name, system):
@@ -586,8 +586,8 @@ class DeviceList(unittest.TestCase):
 
 	def testMistakesStopTheRun(self):
 		for text, words in (
-			("", "no devices"), ("[a]\nkind = auto", "host is missing"), ("[a]\nhost = x\nkind = cisco", "kind has to be"), ("[a]\nhost = x\npassword = y", "no setting called password"), ("[a]\nhost = x\nvia = telnet", "can't be reached"),
-			("[a]\nhost = x\nkind = f5-bigip\nvia = ssh", "can't be reached"), ("[a]\nhost = -oProxyCommand=x", ""), ("[a]\nhost = x\nfingerprint = 12", "64 digits"), ("[a]\nazure = /subscriptions/x", "resource ID"), ("[a]\nhost = x\n[a]\nhost = y", "already exists"),
+			("", "no devices"), ("[a]\nkind = auto", "host is missing"), ("[a]\nhost = x\nkind = cisco", "kind has to be"), ("[a]\nhost = x\npassword = y", "no setting called password"), ("[a]\nhost = x\nvia = telnet", "cannot be reached"),
+			("[a]\nhost = x\nkind = f5-bigip\nvia = ssh", "cannot be reached"), ("[a]\nhost = -oProxyCommand=x", ""), ("[a]\nhost = x\nfingerprint = 12", "64 digits"), ("[a]\nazure = /subscriptions/x", "resource ID"), ("[a]\nhost = x\n[a]\nhost = y", "already exists"),
 			("[a]\nhost = x\nvia = snmp\nsnmp_version = 3", "needs snmp_user"), ("[a]\nhost = x\nport = 99999", "65535"), ("[a]\nhost = x\nsnmp_auth = md5", "snmp_auth"),
 		):
 			with self.assertRaises(remote.ConnectError, msg=text) as caught:
@@ -610,7 +610,7 @@ class DeviceList(unittest.TestCase):
 
 			def fake(entry, secrets, window=False):
 				if entry["name"] == "gone":
-					raise remote.ConnectError("gone doesn't answer over SSH.")
+					raise remote.ConnectError("gone does not answer over SSH.")
 				return scenario(entry["name"])
 			for more, code in (([], 2), (["--device", "cisco-ios-pass"], 0), (["--device", "cisco-ios-blocked"], 1), (["--device", "nobody"], 2)):
 				printed = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
@@ -619,7 +619,7 @@ class DeviceList(unittest.TestCase):
 					self.assertEqual(readiness.main(), code, more)
 				if not more:
 					printed.flush()
-					self.assertIn("1 passed, 1 blocked, 1 couldn't be checked", printed.buffer.getvalue().decode("utf-8"))
+					self.assertIn("1 passed, 1 blocked, 1 could not be checked", printed.buffer.getvalue().decode("utf-8"))
 					found = json.loads(out.read_text(encoding="utf-8"))
 					self.assertEqual((len(found["results"]), found["unreached"][0]["system"]), (2, "gone"))
 
@@ -651,7 +651,7 @@ class Azure(unittest.TestCase):
 		self.assertFalse(open())
 		self.assertFalse(open(r("Allow", 200, "*"), r("Deny", 100, "*")))
 		self.assertTrue(open(r("Allow", 100, "*"), r("Deny", 200, "*")))
-		# a deny for some people or for another target doesn't close the door
+		# a deny for some people or for another target does not close the door
 		self.assertTrue(open(r("Allow", 200, "*"), r("Deny", 100, "198.51.100.0/24")))
 		self.assertTrue(open(r("Allow", 200, "*"), r("Deny", 100, "*", target="10.0.0.9")))
 		self.assertFalse(open(r("Allow", 100, "*", target="10.0.0.9")))

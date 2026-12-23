@@ -17,17 +17,17 @@ WORDS = {"silent": "Never reported", "blocked": "Blocked", "old": "Old report", 
 
 
 def collect(folder, expected=(), maxAge=0, now=None):
-	"""(rows, count of files that couldn't be read). A row is a dict with system, state, result and path."""
+	"""(rows, count of files that could not be read). A row is a dict with system, state, result and path."""
 	folder = Path(folder)
 	if not folder.is_dir():
-		raise gates.SettingsError("There's no folder %s." % folder)
+		raise gates.SettingsError("There is no folder %s." % folder)
 	now = now or datetime.now(timezone.utc)
 	newest, unreadable = {}, 0
 	for path in folder.rglob("*.txt"):
 		try:
 			result = history.decode(history.read(path))[0]
 		except history.RecordError as error:
-			crash_log.record("A report couldn't be read: %s" % path.name, error)
+			crash_log.record("A report could not be read: %s" % path.name, error)
 			unreadable += 1
 			continue
 		key, when = short(result["system"]), datetime.fromisoformat(result["time"])
@@ -51,7 +51,7 @@ def expectedFrom(path):
 	try:
 		lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
 	except (OSError, UnicodeDecodeError) as error:
-		raise gates.SettingsError("%s can't be read (%s)." % (path, type(error).__name__)) from error
+		raise gates.SettingsError("%s cannot be read (%s)." % (path, type(error).__name__)) from error
 	return [line.split(",")[0].strip().strip('"') for line in lines if line.split(",")[0].strip().strip('"') and not line.startswith("#")]
 
 
@@ -89,13 +89,13 @@ def toPage(rows, unreadable, when):
 	parts += ["<div><b>%d</b>%s</div>" % (count[state], e(WORDS[state])) for state in ORDER]
 	parts.append("</div>")
 	if unreadable:
-		parts.append("<p>%s couldn't be read. The names are in the error log.</p>" % e(gates.plural(unreadable, "file")))
+		parts.append("<p>%s could not be read. The names are in the error log.</p>" % e(gates.plural(unreadable, "file")))
 	parts.append("<table><tr><th>Result</th><th>System</th><th>Operating system</th><th>Checked</th><th>What to do</th></tr>")
 	for row in rows:
 		result = row["result"]
 		chip = "<span class=\"chip %s\">%s</span>" % (row["state"], e(WORDS[row["state"]]))
 		if result is None:
-			parts.append("<tr><td>%s</td><td>%s</td><td></td><td></td><td>No report at all. Is it on, and does the policy reach it?</td></tr>" % (chip, e(row["system"])))
+			parts.append("<tr><td>%s</td><td>%s</td><td></td><td></td><td>No report at all. Verify that it is powered on and in scope of the policy.</td></tr>" % (chip, e(row["system"])))
 			continue
 		whole = outputs.forPrograms(result)
 		todo = [gate for gate in result["gates"] if gate["status"] in (gates.RED, gates.WARNING)]

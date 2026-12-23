@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # history: keeps every run, with its certificate, as one base64 string per file.
 """A record is base64 text of gzipped JSON: {"format": 1, "result": <the run>, "certificate": <base64 PDF or null>}.
-Base64 only packs the data. It isn't encryption, and it doesn't prove that nobody changed the file.
+Base64 only packs the data. It is not encryption, and it does not prove that nobody changed the file.
 """
 
 import base64
@@ -26,7 +26,7 @@ STATES = (gates.PASS, gates.WARNING, gates.RED, gates.NA)
 
 
 class RecordError(Exception):
-	"""A string that isn't a usable record, worded for the person."""
+	"""A string that is not a usable record, worded for the person."""
 
 
 def encode(result):
@@ -80,7 +80,7 @@ def decode(string):
 	"""(result, certificate PDF or None) from a record string."""
 	string = "".join(string.split())
 	if not string or len(string) > MAX_STRING:
-		raise RecordError("That isn't a saved check: it's %s." % ("empty" if not string else "far too long"))
+		raise RecordError("That is not a saved check: it is %s." % ("empty" if not string else "far too long"))
 	try:
 		unpacker = zlib.decompressobj(31)
 		body = unpacker.decompress(base64.b64decode(string, validate=True), MAX_UNPACKED)
@@ -92,14 +92,14 @@ def decode(string):
 		result = cleanResult(raw["result"])
 		pdf = base64.b64decode(raw["certificate"], validate=True) if raw["certificate"] else None
 	except (ValueError, KeyError, TypeError, IndexError, RecursionError, AttributeError, binascii.Error, zlib.error) as error:
-		raise RecordError("That isn't a complete saved check. Copy the whole string and try again.") from error
+		raise RecordError("That is not a complete saved check. Copy the whole string and try again.") from error
 	if pdf is not None and (not result["passed"] or not pdf.startswith(b"%PDF-")):
-		raise RecordError("The certificate in that saved check doesn't fit its result, so it wasn't opened.")
+		raise RecordError("The certificate in that saved check does not fit its result, so it was not opened.")
 	return result, pdf
 
 
 def folders():
-	"""Beside the tool first, so a shared folder or USB stick collects every machine. The user's own folder when that's read-only."""
+	"""Beside the tool first, so a shared folder or USB stick collects every machine. The user's own folder when that is read-only."""
 	return gates.HOME / "history", gates.userFolder() / "history"
 
 
@@ -134,7 +134,7 @@ def save(result):
 		except OSError as error:
 			if number == 1:
 				raise
-			crash_log.record("The history beside the tool can't be written, so the user's folder is used", error)
+			crash_log.record("The history beside the tool cannot be written, so the user's folder is used", error)
 
 
 def read(path):
@@ -144,16 +144,16 @@ def read(path):
 			raise RecordError("%s is too large to be a saved check." % path.name)
 		return path.read_text(encoding="ascii")
 	except (OSError, UnicodeDecodeError) as error:
-		raise RecordError("%s can't be read (%s)." % (path.name, type(error).__name__)) from error
+		raise RecordError("%s cannot be read (%s)." % (path.name, type(error).__name__)) from error
 
 
 def listAll(folder=None):
-	"""[(path, result, certificate or None)], newest first. Files that can't be read are logged and left out."""
+	"""[(path, result, certificate or None)], newest first. Files that cannot be read are logged and left out."""
 	files = list(Path(folder).glob("*.txt")) if folder else [path for place in folders() if place.is_dir() for path in place.glob("*.txt")]
 	found = []
 	for path in sorted(files, key=lambda path: path.stat().st_mtime, reverse=True)[:MAX_LISTED]:
 		try:
 			found.append((path, *decode(read(path))))
 		except RecordError as error:
-			crash_log.record("A saved check couldn't be opened: %s" % path.name, error)
+			crash_log.record("A saved check could not be opened: %s" % path.name, error)
 	return sorted(found, key=lambda row: datetime.fromisoformat(row[1]["time"]), reverse=True)

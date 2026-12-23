@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # platforms: what the tool knows about each make of network device: what to ask, and how to read the answer.
-"""Every platform answers the same topics, so the gates don't have to know what they're talking to:
+"""Every platform answers the same topics, so the gates do not have to know what they are talking to:
 
 identity  {"name", "version", "model", "hostname", "serial"}
 clock     (True when synchronized, a few words about it)
 logging   [log servers]
-access    {"telnet": bool, "http": bool, "snmp": [community names], None for the ones the device doesn't say}
+access    {"telnet": bool, "http": bool, "snmp": [community names], None for the ones the device does not say}
 signin    [central sign-in methods, such as tacacs+]
 saved     True, False, or None for devices that save every change by themselves
 health    {"problems": [text], "seen": how many states were read, "cpu": percent or None, "memory": percent or None}
 peer      {"configured": bool, "ok": bool, "text": str}
 ports     {name: True when up}
 
-A reader raises CantTell when it doesn't recognize the answer. It never guesses: an empty answer isn't a good answer.
+A reader raises CantTell when it does not recognize the answer. It never guesses: an empty answer is not a good answer.
 Commands only look. The setup lines change this one session (no pages), never the device.
 """
 
@@ -42,11 +42,11 @@ class Cli:
 			self.known[command] = self.run(command, timeout)
 		text = self.known[command]
 		if REFUSED.search("\n".join(text.strip().split("\n")[:6])):
-			raise CantTell("The device didn't accept \"%s\". The account may not be allowed to, or this model doesn't have it." % command)
+			raise CantTell("The device did not accept \"%s\". The account may not be allowed to, or this model does not have it." % command)
 		return text
 
 	def first(self, *commands):
-		"""The first of these the device accepts: models of one make don't all know the same words."""
+		"""The first of these the device accepts: models of one make do not all know the same words."""
 		for command in commands[:-1]:
 			try:
 				return self(command)
@@ -57,7 +57,7 @@ class Cli:
 	def config(self, command="show running-config", need=r"(?m)^(?:hostname|switchname|interface|vlan)\b"):
 		text = self(command, 180)
 		if len(text.strip().split("\n")) < 5 or not re.search(need, text):
-			raise CantTell("The device didn't show its configuration. The account may only see part of it.")
+			raise CantTell("The device did not show its configuration. The account may only see part of it.")
 		# a missing line about telnet only means something when the whole configuration is here
 		for start, end in WHOLE:
 			if re.search(start, text, re.MULTILINE) and not re.search(end, text, re.MULTILINE):
@@ -80,7 +80,7 @@ def has(pattern, text):
 
 def need(found, what):
 	if not found:
-		raise CantTell("The device answered, but %s couldn't be read from it." % what)
+		raise CantTell("The device answered, but %s could not be read from it." % what)
 	return found
 
 
@@ -93,7 +93,7 @@ def percent(text):
 
 
 def states(text, cpu=None, memory=None):
-	"""Read tables of power supplies, fans and sensors: every make has its own columns, but they all say OK or say what's wrong."""
+	"""Read tables of power supplies, fans and sensors: every make has its own columns, but they all say OK or say what is wrong."""
 	problems, seen = [], 0
 	for line in text.split("\n"):
 		if HARMLESS.search(line) or not line.strip():
@@ -144,7 +144,7 @@ def ntpStatus(cli):
 		return True, "stratum %s, from %s" % (find(r"stratum (\d+)", text, "unknown"), find(r"reference is (\S+)", text, "unknown").rstrip(","))
 	if has(r"clock is unsynchronized|NTP is not enabled", text):
 		return False, "not synchronized"
-	raise CantTell("The device answered, but the state of its clock couldn't be read from it.")
+	raise CantTell("The device answered, but the state of its clock could not be read from it.")
 
 
 def iosLogging(cli):
@@ -167,7 +167,7 @@ def iosAccess(cli):
 		try:
 			http = {"enabled": True, "disabled": False}.get(find(r"^HTTP server status:\s+(\w+)", cli("show ip http server status")).lower())
 		except CantTell:
-			# a model without a web server doesn't know the command
+			# a model without a web server does not know the command
 			http = False
 	return {"telnet": telnet, "http": http, "snmp": every(r"^snmp-server community (\S+)", config)}
 
@@ -196,7 +196,7 @@ def moment(text):
 	found = re.search(r"(\d+):(\d+):(\d+).*?\b([A-Z][a-z]{2}) +(\d+) +(\d{4})", text)
 	months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 	if not found or found.group(4) not in months:
-		raise CantTell("The device answered, but the time of its last change couldn't be read from it.")
+		raise CantTell("The device answered, but the time of its last change could not be read from it.")
 	hour, minute, second, month, day, year = found.groups()
 	return int(year), months.index(month), int(day), int(hour), int(minute), int(second)
 
@@ -211,7 +211,7 @@ def iosPeer(cli):
 	peer = find(r"peer state\s*=\s*\d+\s*-(.+)$", text)
 	configured = has(r"^\s*Configured Redundancy Mode\s*=\s*(?!non)|^\s*Redundancy Mode \(Configured\)\s*=\s*(?!non)", text) or "STANDBY HOT" in peer
 	if not peer and not has(r"Redundancy Mode|my state", text):
-		raise CantTell("The device answered, but the state of its standby couldn't be read from it.")
+		raise CantTell("The device answered, but the state of its standby could not be read from it.")
 	if configured and has(r"^\s*Mode\s*=\s*Simplex", text):
 		# a switch on its own looks the same here as one that lost the rest of its stack. The list of the stack tells them apart
 		try:
@@ -219,7 +219,7 @@ def iosPeer(cli):
 		except CantTell:
 			rows = []
 		if len(rows) == 1:
-			return {"configured": False, "ok": False, "text": "it isn't in a stack"}
+			return {"configured": False, "ok": False, "text": "it is not in a stack"}
 	return {"configured": configured, "ok": "STANDBY HOT" in peer, "text": "the other one says %s" % (peer.strip().lower() or "nothing")}
 
 
@@ -261,7 +261,7 @@ def nxPeer(cli):
 		# the command only exists once the feature is on
 		if has(r"^feature vpc\b", cli.config()):
 			raise
-		return {"configured": False, "ok": False, "text": "vPC isn't set up"}
+		return {"configured": False, "ok": False, "text": "vPC is not set up"}
 	state, alive = find(r"^Peer status\s*:\s*(.+)$", text), find(r"^vPC keep-alive status\s*:\s*(.+)$", text)
 	need(state and alive, "the state of its vPC peer")
 	configured = not re.search(r"not configured|disabled", state + find(r"^vPC domain id\s*:\s*(.+)$", text), re.IGNORECASE)
@@ -355,7 +355,7 @@ ASA = {
 
 # ------------------------------------------------------------ Juniper Junos
 def junosConfig(cli):
-	"""The configuration as set lines, with the groups it applies written out and without what's deactivated."""
+	"""The configuration as set lines, with the groups it applies written out and without what is deactivated."""
 	lines = cli.config("show configuration | display set", r"(?m)^set (?:version|system)").split("\n")
 	applied = {name.strip('"') for line in lines for part in [re.match(r"set (?:.* )?apply-groups (.+)$", line)] if part for name in re.findall(r"[^\s\[\]]+", part.group(1))}
 	if "${node}" in applied:
@@ -452,7 +452,7 @@ def eosPeer(cli):
 	text = cli("show mlag")
 	state = need(find(r"^state\s*:\s*(\S+)", text), "the state of MLAG")
 	if state.lower() in ("disabled", "inactive") and not find(r"^domain-id\s*:[ \t]*(\S+)", text):
-		return {"configured": False, "ok": False, "text": "MLAG isn't set up"}
+		return {"configured": False, "ok": False, "text": "MLAG is not set up"}
 	negotiation, link = find(r"^negotiation status\s*:\s*(\S+)", text), find(r"^peer-link status\s*:\s*(\S+)", text)
 	return {"configured": True, "ok": (state.lower(), negotiation.lower(), link.lower()) == ("active", "connected", "up"), "text": "MLAG %s, negotiation %s, peer link %s" % (state, negotiation or "unknown", link or "unknown")}
 
@@ -474,9 +474,9 @@ def panXml(cli, command, maybeEmpty=False):
 	try:
 		root = ElementTree.fromstring(text[at:text.rindex(">") + 1])
 	except ElementTree.ParseError as error:
-		raise CantTell("The firewall's answer to \"%s\" couldn't be read." % command) from error
+		raise CantTell("The firewall's answer to \"%s\" could not be read." % command) from error
 	if root.get("status") not in (None, "success"):
-		raise CantTell("The firewall didn't accept \"%s\": %s" % (command, " ".join("".join(root.itertext()).split())[:200]))
+		raise CantTell("The firewall did not accept \"%s\": %s" % (command, " ".join("".join(root.itertext()).split())[:200]))
 	result = root.find("result")
 	# an element without others inside counts as false, so ask for None
 	if result is None or not len(result) and not (result.text or "").strip():
@@ -490,10 +490,10 @@ def panConfig(cli):
 	result = panXml(cli, "show config running")
 	config = result if result.find("devices") is not None else result.find("config")
 	if config is None or config.find("devices") is None:
-		raise CantTell("The firewall didn't show its configuration. The account may only see part of it.")
+		raise CantTell("The firewall did not show its configuration. The account may only see part of it.")
 	if config.find(".//deviceconfig/system/panorama") is None and config.find(".//deviceconfig/system/panorama-server") is None:
 		return config
-	# what Panorama pushed isn't in the running configuration
+	# what Panorama pushed is not in the running configuration
 	both = ElementTree.Element("both")
 	both.extend([config, panXml(cli, "show config pushed-template", maybeEmpty=True)])
 	return both
@@ -639,7 +639,7 @@ def fortiPeer(cli):
 def fortiSaved(cli):
 	mode = find(r"^\s*set cfg-save (\S+)", cli("show full-configuration system global"), "automatic")
 	if mode != "automatic":
-		raise CantTell("This FortiGate is set to save by hand (cfg-save %s), and it doesn't say whether something waits to be saved." % mode)
+		raise CantTell("This FortiGate is set to save by hand (cfg-save %s), and it does not say whether something waits to be saved." % mode)
 	return None
 
 
@@ -710,7 +710,7 @@ def fortiApiPeer(ask):
 def fortiApiSaved(ask):
 	mode = need(results(ask("cmdb/system/global")).get("cfg-save"), "how it saves its configuration")
 	if mode != "automatic":
-		raise CantTell("This FortiGate is set to save by hand (cfg-save %s), and it doesn't say whether something waits to be saved." % mode)
+		raise CantTell("This FortiGate is set to save by hand (cfg-save %s), and it does not say whether something waits to be saved." % mode)
 	return None
 
 
@@ -749,7 +749,7 @@ def cxPeer(cli):
 	except CantTell:
 		return {"configured": False, "ok": False, "text": "this model has no VSX"}
 	if has(r"not configured", text) and not has(r"^\s*ISL channel", text):
-		return {"configured": False, "ok": False, "text": "VSX isn't set up"}
+		return {"configured": False, "ok": False, "text": "VSX is not set up"}
 	link, sync = find(r"^\s*ISL channel\s*:\s*(\S+)", text), find(r"^\s*Config Sync Status\s*:\s*(\S+)", text)
 	need(link, "the state of its VSX peer")
 	return {"configured": True, "ok": link.lower() == "in-sync" and sync.lower() in ("in-sync", ""), "text": "VSX link %s, configuration %s" % (link, sync or "unknown")}
@@ -759,7 +759,7 @@ def cxAccess(cli):
 	config = cli.config()
 	names = every(r"^snmp-server community (\S+)", config)
 	if not names and has(r"^snmp-server vrf", config) and not has(r"^snmp-server snmpv3-only", config):
-		# SNMP that's on without a name of its own answers to public
+		# SNMP that is on without a name of its own answers to public
 		names = ["public"]
 	return {"telnet": has(r"^telnet server\b", config), "http": False, "snmp": names}
 
@@ -810,7 +810,7 @@ def aosPorts(cli):
 AOS = {
 	"identity": aosIdentity, "clock": aosClock, "logging": lambda cli: every(r"^logging (\S*[.:]\S+)", cli.config()), "access": aosAccess, "signin": lambda cli: every(r"^aaa authentication ssh (?:login|enable) (?!local|public-key)(\S+)", cli.config()),
 	"saved": aosSaved, "health": aosHealth, "ports": aosPorts,
-	"peer": lambda cli: {"configured": False, "ok": False, "text": "stacks aren't checked on this make"},
+	"peer": lambda cli: {"configured": False, "ok": False, "text": "stacks are not checked on this make"},
 }
 
 
@@ -885,7 +885,7 @@ def f5Identity(ask):
 
 def f5Clock(ask):
 	need(ask("sys/ntp"), "its clock settings")
-	# the one question here that isn't a plain read: F5 only shows the clock's state through its own ntpq program
+	# the one question here that is not a plain read: F5 only shows the clock's state through its own ntpq program
 	text = str(ask("util/bash", {"command": "run", "utilCmdArgs": "-c 'ntpq -np'"}).get("commandResult", ""))
 	need("refid" in text, "the state of its clock")
 	server = find(r"^\*(\S+)", text)
@@ -922,7 +922,7 @@ def f5Signin(ask):
 
 
 def f5Saved(ask):
-	raise CantTell("BIG-IP doesn't say over its API whether changes are saved. Save them with tmsh save sys config, and leave this gate out for this make.")
+	raise CantTell("BIG-IP does not say over its API whether changes are saved. Save them with tmsh save sys config, and leave this gate out for this make.")
 
 
 F5 = {
@@ -945,8 +945,8 @@ def merakiNetwork(ask):
 def merakiHealth(ask):
 	place = ask("networks/" + merakiNetwork(ask))["organizationId"]
 	rows = ask("organizations/%s/devices/availabilities?serials[]={serial}" % place)
-	state = need(rows and rows[0].get("status"), "whether it's online")
-	return {"problems": [] if state == "online" else ["The dashboard says it's %s" % state], "seen": 1, "cpu": None, "memory": None}
+	state = need(rows and rows[0].get("status"), "whether it is online")
+	return {"problems": [] if state == "online" else ["The dashboard says it is %s" % state], "seen": 1, "cpu": None, "memory": None}
 
 
 def merakiAccess(ask):
@@ -968,7 +968,7 @@ def merakiPorts(ask):
 
 MERAKI = {
 	"identity": merakiIdentity, "clock": lambda ask: (True, "kept by the Meraki cloud"), "logging": lambda ask: [row.get("host", "") for row in ask("networks/%s/syslogServers" % merakiNetwork(ask)).get("servers") or []],
-	"access": merakiAccess, "signin": merakiSignin, "saved": lambda ask: None, "health": merakiHealth, "peer": lambda ask: {"configured": False, "ok": False, "text": "warm spares aren't checked over the dashboard"}, "ports": merakiPorts,
+	"access": merakiAccess, "signin": merakiSignin, "saved": lambda ask: None, "health": merakiHealth, "peer": lambda ask: {"configured": False, "ok": False, "text": "warm spares are not checked over the dashboard"}, "ports": merakiPorts,
 }
 
 
@@ -1005,7 +1005,7 @@ SNMP = {"identity": snmpIdentity, "ports": snmpPorts}
 
 # ------------------------------------------------------------ the list
 def detect(text):
-	"""Which make a description or the answer to show version belongs to, None when it isn't one we know."""
+	"""Which make a description or the answer to show version belongs to, None when it is not one we know."""
 	for kind, pattern in (
 		("cisco-nxos", r"NX-OS|Nexus Operating System"), ("cisco-xr", r"IOS XR"), ("cisco-asa", r"Adaptive Security Appliance"), ("cisco-ios", r"Cisco IOS|IOS-XE|Cisco Internetwork Operating System"), ("arista-eos", r"\bArista\b"), ("juniper-junos", r"\bjunos\b"),
 		("aruba-cx", r"ArubaOS-CX|AOS-CX"), ("checkpoint-gaia", r"Check Point Gaia"), ("fortinet-fortios", r"FortiGate|FortiWiFi|FortiOS"), ("paloalto-panos", r"Palo Alto Networks|<sw-version>|^sw-version:"), ("aruba-aos", r"ProCurve|Aruba \S+ .*Switch|Image stamp:"), ("f5-bigip", r"BIG-IP"),

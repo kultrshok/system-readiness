@@ -16,14 +16,14 @@ MAX_ITEMS = 15
 
 
 class NotPassed(Exception):
-	"""Asked for a certificate of a system that didn't pass."""
+	"""Asked for a certificate of a system that did not pass."""
 
 
 def userName():
 	try:
 		return getpass.getuser()
 	except (OSError, KeyError, ImportError) as error:
-		crash_log.record("The user name couldn't be read", error)
+		crash_log.record("The user name could not be read", error)
 		return "unknown"
 
 
@@ -47,7 +47,7 @@ def build(result):
 	doc = pdf_writer.Doc("System readiness certificate: " + result["system"], user, "%s, checked %s. Shows the state at that moment." % (result["system"], shown))
 	doc.rect(0, pdf_writer.HEIGHT - 14, pdf_writer.WIDTH, 14, NAVY)
 	if result["simulated"]:
-		doc.text("SIMULATION: this isn't a real system", 13, True, "#B91C1C", center=True, gap=6)
+		doc.text("SIMULATION: this is not a real system", 13, True, "#B91C1C", center=True, gap=6)
 	doc.text("System Readiness Certificate", 25, True, NAVY, center=True, gap=16)
 	doc.text(result["system"], 20, True, center=True, gap=2)
 	doc.text(result["os"], 11, ink=GRAY, center=True, gap=18)
@@ -89,10 +89,10 @@ def fixList(result):
 	doc = pdf_writer.Doc("System readiness fix list: " + result["system"], user, "%s, checked %s. Not a certificate." % (result["system"], shown))
 	doc.rect(0, pdf_writer.HEIGHT - 14, pdf_writer.WIDTH, 14, "#B91C1C")
 	if result["simulated"]:
-		doc.text("SIMULATION: this isn't a real system", 13, True, "#B91C1C", gap=6)
+		doc.text("SIMULATION: this is not a real system", 13, True, "#B91C1C", gap=6)
 	doc.text("Fix list for " + result["system"], 22, True, NAVY, gap=2)
 	doc.text(result["os"], 11, ink=GRAY, gap=2)
-	doc.text("Checked %s by %s%s. This system didn't pass yet. Work through the red items, then run the checks again." % (shown, user, reached(result)), 10, ink=GRAY, gap=4)
+	doc.text("Checked %s by %s%s. This system has not passed. Work through the red items, then run the checks again." % (shown, user, reached(result)), 10, ink=GRAY, gap=4)
 	doc.text(fixes.ADMIN, 10, ink=GRAY, gap=12)
 	order = {gates.RED: 0, gates.WARNING: 1}
 	for gate in sorted((g for g in result["gates"] if g["status"] in order), key=lambda g: order[g["status"]]):

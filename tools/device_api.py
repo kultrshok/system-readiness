@@ -28,10 +28,10 @@ AGENT = {"User-Agent": "system-readiness-check"}
 
 
 class UnknownCertificate(ConnectError):
-	"""The device's certificate isn't signed by anyone this computer trusts. `fingerprint` is what a person has to compare."""
+	"""The device's certificate is not signed by anyone this computer trusts. `fingerprint` is what a person has to compare."""
 
 	def __init__(self, host, fingerprint):
-		super().__init__("%s shows a certificate that this computer doesn't know. Its SHA-256 fingerprint is\n\n%s\n\nCompare it with the certificate on the device itself. If it's the same, add it for this device: fingerprint = %s in devices.ini, or --fingerprint. If it isn't, stop: somebody may be in between." % (host, fingerprint, fingerprint))
+		super().__init__("%s shows a certificate that this computer does not know. Its SHA-256 fingerprint is\n\n%s\n\nCompare it with the certificate on the device itself. If it is the same, add it for this device: fingerprint = %s in devices.ini, or --fingerprint. If it is not, stop: the connection may be intercepted." % (host, fingerprint, fingerprint))
 		self.fingerprint = fingerprint
 
 
@@ -43,14 +43,14 @@ def plainFingerprint(text):
 
 
 class Https:
-	"""One HTTPS address. Nothing is sent before the certificate is accepted, redirects aren't followed and no proxy is used."""
+	"""One HTTPS address. Nothing is sent before the certificate is accepted, redirects are not followed and no proxy is used."""
 
 	def __init__(self, host, port=443, fingerprint="", ca=""):
 		self.host, self.port, self.fingerprint = host, port, plainFingerprint(fingerprint) if fingerprint else ""
 		try:
 			self.context = ssl.create_default_context(cafile=ca) if ca else cve_feed.tlsContext()
 		except (OSError, ssl.SSLError) as error:
-			raise ConnectError("The certificate file %s can't be used (%s)." % (ca, error)) from error
+			raise ConnectError("The certificate file %s cannot be used (%s)." % (ca, error)) from error
 		self.loose = ssl.create_default_context()
 		self.loose.check_hostname, self.loose.verify_mode = False, ssl.CERT_NONE
 
@@ -67,7 +67,7 @@ class Https:
 			if self.fingerprint:
 				found = hashlib.sha256(link.sock.getpeercert(True)).hexdigest()
 				if found != self.fingerprint:
-					raise ConnectError("%s shows another certificate than the one you confirmed. Its fingerprint is now %s. It may have been renewed, or somebody may be in between. Ask the device's admin before you go on." % (self.host, found))
+					raise ConnectError("%s shows another certificate than the one you confirmed. Its fingerprint is now %s. It may have been renewed, or the connection may be intercepted. Confirm with the device administrator before continuing." % (self.host, found))
 			link.request(method, path, body, dict(AGENT, Connection="close", **(headers or {})))
 			reply = link.getresponse()
 			data = reply.read(MAX_ANSWER + 1)
@@ -77,19 +77,19 @@ class Https:
 		except ssl.SSLCertVerificationError as error:
 			raise UnknownCertificate(self.host, self.shown()) from error
 		except ssl.SSLError as error:
-			raise ConnectError("%s and this computer don't agree on encryption (%s). Its software is probably too old." % (self.host, error.reason)) from error
+			raise ConnectError("%s and this computer do not agree on encryption (%s). Its software is probably too old." % (self.host, error.reason)) from error
 		except (OSError, http.client.HTTPException) as error:
-			raise ConnectError("%s doesn't answer on port %d (%s). Check the address, that its API is turned on, and that a firewall lets you in." % (self.host, self.port, error)) from error
+			raise ConnectError("%s does not answer on port %d (%s). Check the address, that its API is turned on, and that a firewall lets you in." % (self.host, self.port, error)) from error
 		finally:
 			link.close()
 
 
 def judged(host, status, data):
-	"""The answer, or why there's none. The answer itself never goes to the log: it can hold passwords."""
+	"""The answer, or why there is none. The answer itself never goes to the log: it can hold passwords."""
 	if status in (401, 403):
-		raise ConnectError("%s didn't accept the sign-in (HTTP %d). Check the user name, password or key, and that the account may use the API from this address." % (host, status))
+		raise ConnectError("%s did not accept the sign-in (HTTP %d). Check the user name, password or key, and that the account may use the API from this address." % (host, status))
 	if status in (404, 405, 501):
-		raise CantTell("%s doesn't have this part of the API (HTTP %d)." % (host, status))
+		raise CantTell("%s does not have this part of the API (HTTP %d)." % (host, status))
 	if status != 200:
 		raise CantTell("%s answered with HTTP %d." % (host, status))
 	return data
@@ -99,7 +99,7 @@ def fromJson(data):
 	try:
 		return json.loads(data)
 	except ValueError as error:
-		raise CantTell("The device's answer isn't valid JSON.") from error
+		raise CantTell("The device's answer is not valid JSON.") from error
 
 
 def basic(user, secret):
@@ -112,7 +112,7 @@ def eapi(link, user, secret):
 		body = {"jsonrpc": "2.0", "method": "runCmds", "id": "readiness", "params": {"version": 1, "format": "text", "cmds": ["enable", command]}}
 		answer = fromJson(judged(link.host, *link.ask("POST", "/command-api", json.dumps(body), dict(basic(user, secret), **{"Content-Type": "application/json"}), timeout)))
 		if "error" in answer:
-			raise CantTell("The device didn't accept \"%s\". The account may not be allowed to, or this model doesn't have it." % command)
+			raise CantTell("The device did not accept \"%s\". The account may not be allowed to, or this model does not have it." % command)
 		return str(answer["result"][-1]["output"])
 	return run
 
@@ -123,7 +123,7 @@ def nxapi(link, user, secret):
 		answer = fromJson(judged(link.host, *link.ask("POST", "/ins", json.dumps(body), dict(basic(user, secret), **{"Content-Type": "application/json"}), timeout)))
 		found = answer["ins_api"]["outputs"]["output"]
 		if str(found.get("code")) != "200":
-			raise CantTell("The device didn't accept \"%s\". The account may not be allowed to, or this model doesn't have it." % command)
+			raise CantTell("The device did not accept \"%s\". The account may not be allowed to, or this model does not have it." % command)
 		return str(found.get("body") or "")
 	return run
 
@@ -147,7 +147,7 @@ def panos(link, user, secret):
 	if user:
 		found = re.search(r"<key>([^<]+)</key>", ask({"type": "keygen", "user": user, "password": secret}, {}))
 		if not found:
-			raise ConnectError("%s didn't accept the user name or password." % link.host)
+			raise ConnectError("%s did not accept the user name or password." % link.host)
 		key = found.group(1)
 	return lambda command, timeout: ask({"type": "op", "cmd": panCommand(command)}, {"X-PAN-KEY": key}, timeout)
 
@@ -174,7 +174,7 @@ def f5(link, user, secret):
 	try:
 		token = {"X-F5-Auth-Token": found["token"]["token"]}
 	except (KeyError, TypeError):
-		raise ConnectError("%s didn't give a sign-in token." % link.host) from None
+		raise ConnectError("%s did not give a sign-in token." % link.host) from None
 
 	def ask(path, body):
 		if body is not None:
@@ -195,8 +195,8 @@ def webAnswer(request, limit=MAX_ANSWER):
 	except urllib.error.HTTPError as error:
 		return error.code, error.read(limit)
 	except (OSError, ValueError, http.client.HTTPException) as error:
-		crash_log.record("A web service couldn't be reached", error)
-		raise ConnectError("%s can't be reached (%s). Check the connection and the proxy." % (request.host, getattr(error, "reason", error))) from error
+		crash_log.record("A web service could not be reached", error)
+		raise ConnectError("%s cannot be reached (%s). Check the connection and the proxy." % (request.host, getattr(error, "reason", error))) from error
 
 
 def meraki(serial, user, secret):

@@ -106,7 +106,7 @@ def part(title, text):
 
 
 def note(text):
-	"""A catch that's easy to miss, boxed beside an amber bar."""
+	"""A catch that is easy to miss, boxed beside an amber bar."""
 	return Table([[Paragraph("<b><font color='#B45309'>Note</font></b><br/>" + text, CELL)]], colWidths=[WIDTH], spaceBefore=4, spaceAfter=10, style=TableStyle([
 		("BACKGROUND", (0, 0), (-1, -1), SOFT), ("LINEBEFORE", (0, 0), (0, -1), 4, AMBER), ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 8)]))
 

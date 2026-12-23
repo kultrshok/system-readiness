@@ -9,8 +9,8 @@ try {
 		$tool = "$($in.tool_path)".TrimEnd('\')
 		if ($tool -notmatch '^([A-Za-z]:\\|\\\\[^\\]+\\[^\\]+)') { throw 'tool_path has to be a full path, such as C:\Tools\SystemReadiness or \\server\share\SystemReadiness.' }
 		$python = "$tool\runtime\python.exe"
-		if (-not (Test-Path -LiteralPath $python)) { throw "There's no System Readiness in $tool, or this system's computer account can't read it." }
-		# the checks take minutes and a workflow step doesn't wait that long, so they run on their own and a later step reads the result
+		if (-not (Test-Path -LiteralPath $python)) { throw "There is no System Readiness in $tool, or this system's computer account cannot read it." }
+		# the checks take minutes and a workflow step does not wait that long, so they run on their own and a later step reads the result
 		$null = Start-Process -FilePath $python -ArgumentList @('-E', '-s', '-B', "`"$tool\tools\readiness.py`"", '--scheduled', '--now') -WindowStyle Hidden -PassThru
 		$out.status = 'started'
 	} elseif ($in.action -eq 'read') {

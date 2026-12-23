@@ -18,47 +18,47 @@ ROLE = {"both": "Workstations and servers", "workstation": "Workstations only", 
 TITLE = "Edit gates"
 HINTS = {
 	"name": "What people see on the screen and on the certificate.",
-	"enabled": "Turned off, the gate isn't checked. The certificate says which gates were off.",
+	"enabled": "Turned off, the gate is not checked. The certificate says which gates were off.",
 	"severity": "Red stops the certificate. Warning lets the system pass and gets printed on the certificate.",
 	"platform": "Pick one system to skip this gate on the other.",
-	"role": "Windows says which one it is. On Linux the tool goes by the edition, the kind of computer and whether it starts with a desktop. In doubt it's a server.",
-	"why": "One or two sentences. People fix things faster when they know why.",
-	"help": "Your own steps go first when this gate fails. Portal links, team names, ticket queues: put them here.",
+	"role": "Windows says which one it is. On Linux the tool goes by the edition, the kind of computer and whether it starts with a desktop. In doubt it is a server.",
+	"why": "One or two sentences. State the reason for the gate.",
+	"help": "Custom steps are shown first when this gate fails: portal links, team names, ticket queues.",
 	"windowsServices": "The short service name, as sc query shows it. Not the display name.",
 	"linuxServices": "The systemd unit name, without .service.",
 	"windowsPaths": "Full paths. %ProgramFiles% and * work.",
 	"linuxPaths": "Full paths. * works.",
-	"stoppedSeverity": "Installed but stopped is not the same as missing. Decide how hard to be on it.",
+	"stoppedSeverity": "Installed but stopped is not the same as missing. Set the severity for this case.",
 	"healthSeverity": "In reduced functionality mode the sensor runs but protects next to nothing.",
 	"otherSeverity": "Feature and bug fix updates. Security updates always count as a failure.",
 	"restartSeverity": "Until the restart, the old code is still running.",
-	"supportSeverity": "Out of support means no more security fixes, ever.",
-	"extendedSupport": "Tick this only if this fleet really has the contract and the systems are enrolled.",
+	"supportSeverity": "An unsupported release receives no security fixes.",
+	"extendedSupport": "Select only if the contract exists and the systems are enrolled.",
 	"autoUpdate": "Fetches the newest CVEs before each run when the list is over a day old. Turn it off for machines without internet.",
-	"maxAgeDays": "Older than this counts as a failure: a stale list can't prove anything.",
+	"maxAgeDays": "An older list counts as a failure.",
 	"minScore": "CVSS runs from 0 to 10. 7 and up is high, 9 and up is critical.",
-	"unmatchedSeverity": "Programs the CVE list doesn't know by name. Not checked isn't the same as safe.",
+	"unmatchedSeverity": "Programs the CVE list does not know by name. Not checked is not the same as safe.",
 	"openSeverity": "Records from the last 3 years that name no fixed version, or that the vendor disputes.",
 	"accepted": "Example: CVE-2026-12345 vendor fix due in March. These still show as a warning on the certificate.",
-	"unverifiedSeverity": "What to do when somebody says Cloudflare is set up and the tool can't prove it.",
+	"unverifiedSeverity": "What to do when somebody says Cloudflare is set up and the tool cannot prove it.",
 	"programName": "Windows: the start of the name in Installed apps. Linux: the exact package name.",
 	"minVersion": "Example: 7.4.2. Leave it empty to accept any version.",
-	"mustBe": "Use the second choice for things that shouldn't be here.",
+	"mustBe": "Use the second choice for things that should not be here.",
 	"minVersions": "Example: cisco-ios 17.9.5. More release trains in use? Give each one its own line. The makes: " + ", ".join(platforms.KINDS),
-	"skipOn": "These makes aren't checked by this gate, and the report says so. The makes: " + ", ".join(platforms.KINDS),
+	"skipOn": "These makes are not checked by this gate, and the report says so. The makes: " + ", ".join(platforms.KINDS),
 	"onlyOn": "The makes: " + ", ".join(platforms.KINDS),
 	"servers": "Names or addresses, the way the device has them in its settings.",
 	"communitySeverity": "SNMP v2c is still common for monitoring. Names like public always count as a failure.",
-	"probe": "One connection to port 23, closed right away. It finds what the settings don't say.",
+	"probe": "One connection to port 23, closed right away. It finds what the settings do not say.",
 	"maxCpu": "The average the device gives, over five minutes where it has that.",
-	"maxMemory": "Some makes sit at 70 percent all day. That's fine.",
-	"loadSeverity": "Busy isn't broken, so this is a warning unless you say otherwise.",
-	"needed": "Tick this when a device without a failover partner isn't acceptable.",
+	"maxMemory": "Some makes normally run near 70 percent.",
+	"loadSeverity": "Defaults to a warning.",
+	"needed": "Select when a device without a failover partner is not acceptable.",
 	"command": "Example: show ip ssh. Only commands that look are allowed: no | and no >.",
-	"mustContain": "Upper and lower case don't matter.",
-	"mustNotContain": "Upper and lower case don't matter.",
+	"mustContain": "Upper and lower case do not matter.",
+	"mustNotContain": "Upper and lower case do not matter.",
 	"oid": "Example: 1.3.6.1.2.1.1.5.0 is the device's name.",
-	"azureOnlySeverity": "Azure doesn't know what runs inside the appliance: its version, logs and ways in.",
+	"azureOnlySeverity": "Azure does not know what runs inside the appliance: its version, logs and ways in.",
 	"ports": "Open to the whole internet, these fail the gate. For the gate about ports that have to be up: port names such as Gi1/0/1.",
 	"ignoreNics": "For the card that visitors come in through, where 443 is meant to be open.",
 	"routeSeverity": "Set this to a note when Azure Route Server or another subscription sends the traffic.",
@@ -66,7 +66,7 @@ HINTS = {
 	"key": r"Example: SYSTEM\CurrentControlSet\Control\Lsa",
 	"valueName": "The name of the value inside that key.",
 	"expected": "What passes. Anything else fails.",
-	"question": "Ask it so that yes or no is a full answer.",
+	"question": "Phrase as a yes or no question.",
 }
 
 
@@ -102,7 +102,7 @@ class Editor:
 		self.menu.add_cascade(label="Network devices and Azure", menu=network)
 		self.addButton = ttk.Button(left, text="Add a gate", command=self.showMenu)
 		self.addButton.pack(fill="x", pady=(8, 0))
-		Tip(self.addButton, "Agents, programs, files, ports, registry values, network devices or a question to the person. Pick one and fill in the fields.")
+		Tip(self.addButton, "Agents, programs, files, ports, registry values, network devices or a question to the person. Select a type and complete the fields.")
 		ttk.Button(left, text="Back to the standard gates", command=self.standard).pack(fill="x", pady=(8, 0))
 		if not any(gate["type"] in network_gates.TYPES for gate in self.settings["gates"]):
 			ttk.Button(left, text="Add the network gates", command=self.addNetwork).pack(fill="x", pady=(8, 0))
@@ -214,7 +214,7 @@ class Editor:
 		self.textField(inside, "name", "Name", gate["name"])
 		self.checkField(inside, "enabled", "This gate is on", gate["enabled"])
 		self.choiceField(inside, "severity", "When it fails", gate["severity"], SEVERITY)
-		# the gates for network devices know by themselves what they're for
+		# the gates for network devices know by themselves what they are for
 		if gate["type"] not in network_gates.TYPES:
 			self.choiceField(inside, "platform", "Applies to", gate["platform"], ANYWHERE if gate["type"] == "question" else PLATFORM)
 			self.choiceField(inside, "role", "Kind of system", gate["role"], ROLE)
@@ -297,7 +297,7 @@ class Editor:
 		return gates.cleanGate(gate)
 
 	def keep(self, quiet=False):
-		"""Take the fields over into the working copy. False when something in them isn't right."""
+		"""Take the fields over into the working copy. False when something in them is not right."""
 		if self.index is None:
 			return True
 		try:

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# readiness: starts the window, walks a person through in a terminal with --guide, or runs without questions with --cli.
+# readiness: starts the window, runs guided in a terminal with --guide, or runs without questions with --cli.
 """Checks a system against the gates in gates.json and writes a certificate when it passes.
 
---guide walks you through it in a terminal, one step at a time. --cli is for scripts.
-Exit codes: 0 passed, 1 blocked, 2 couldn't run.
+--guide runs the checks step by step in a terminal. --cli is for scripts.
+Exit codes: 0 passed, 1 blocked, 2 could not run.
 """
 
 import argparse
@@ -72,7 +72,7 @@ def parseAnswers(texts, settings):
 
 
 def askMissing(settings, system, answers, hints=False):
-	"""Ask in the terminal for whatever wasn't given as --answer."""
+	"""Ask in the terminal for whatever was not given as --answer."""
 	for gate in settings["gates"]:
 		if not gate["enabled"] or not gates.applies(gate, system):
 			continue
@@ -141,8 +141,8 @@ def remember(result, args, system):
 		if trouble:
 			print(trouble, file=sys.stderr)
 	except OSError as error:
-		crash_log.record("The run couldn't be saved to the history", error)
-		print("This run couldn't be saved to the history: %s" % error, file=sys.stderr)
+		crash_log.record("The run could not be saved to the history", error)
+		print("This run could not be saved to the history: %s" % error, file=sys.stderr)
 
 
 def tell(args, text):
@@ -170,16 +170,16 @@ def guide(args, settings, system):
 	info = system_access.facts(system)
 	say("\nSYSTEM READINESS\n%s, %s" % (info["hostname"], info["os"]))
 	if system.simulated:
-		say("SIMULATION: this is a made-up system, not this computer.")
+		say("SIMULATION: this is a simulated system, not this computer.")
 	if system.via:
 		say("Checked over %s." % system.via)
-	say("\nHere's how this goes. I ask a question or two, check this system, then take you through anything that needs fixing, one step at a time. The tool only looks. You run the fixes, in a second terminal, so you see exactly what changes.")
+	say("\nGuided mode: answer any questions, the checks run, then each finding is listed with its remediation steps. The tool is read only. Run the fixes in a second terminal.")
 	if system.network:
-		say("\nThis is a network device or cloud appliance. The tool only types commands that look, and changes nothing.")
+		say("\nThis is a network device or cloud appliance. Only read only commands are sent; nothing is changed.")
 	elif not system.windows and not system.isAdmin() and system.via:
-		say("\nYou didn't sign in as root there. That's fine, almost everything works. Only the CrowdStrike health check gets skipped.")
+		say("\nThe remote session is not root. Only the CrowdStrike health check is skipped.")
 	elif not system.windows and not system.isAdmin():
-		say("\nYou're not root. That's fine, almost everything works. Only the CrowdStrike health check gets skipped. Want that too? Stop with Ctrl+C and start again with sudo.")
+		say("\nNot running as root: the CrowdStrike health check is skipped. To include it, stop with Ctrl+C and restart with sudo.")
 	answers = given(args, settings, system)
 	askMissing(settings, system, answers, hints=True)
 	while True:
@@ -191,18 +191,18 @@ def guide(args, settings, system):
 		remember(result, args, system)
 		order = [g for g in result["gates"] if g["status"] == gates.RED] + [g for g in result["gates"] if g["status"] == gates.WARNING]
 		if result["passed"]:
-			say("\nIt passes. Nice work.")
+			say("\nAll blocking gates pass.")
 			path = saveInto(result, args.certificate or ".", True)
 			say("Your certificate: %s" % Path(path).resolve())
 		if order:
-			say("\n%s to look at. %s" % (gates.plural(len(order), "gate"), fixes.ADMIN))
+			say("\n%s to review. %s" % (gates.plural(len(order), "gate"), fixes.ADMIN))
 		for number, gate in enumerate(order, 1):
 			print("\n" + "=" * 60)
 			say("%d of %d, %s" % (number, len(order), "this blocks the certificate" if gate["status"] == gates.RED else "only a warning"))
 			say(gates.explain(gate))
 			if input("\nPress Enter for the next one, or q to stop: ").strip().lower() == "q":
 				return 0 if result["passed"] else 1
-		if not order or input("\nFixed something? Press Enter to check again, or q to stop: ").strip().lower() == "q":
+		if not order or input("\nPress Enter to recheck after a fix, or q to stop: ").strip().lower() == "q":
 			return 0 if result["passed"] else 1
 		# the Cloudflare setup may be done by now, so its answers are asked again unless they were given up front
 		answers = given(args, settings, system)
@@ -253,7 +253,7 @@ def terminal(args):
 
 
 def missed(args, those, listed=False):
-	"""Systems that couldn't be reached count in the list too."""
+	"""Systems that could not be reached count in the list too."""
 	trouble = "" if args.no_save else systems.quietly(systems.rememberMissed, args.ini, those, listed)
 	if trouble:
 		print(trouble, file=sys.stderr)
@@ -278,7 +278,7 @@ def oneDevice(args, secrets):
 
 
 def several(args, settings, secrets):
-	"""Every device in a list, one after the other. One that can't be reached doesn't stop the rest, but it does count."""
+	"""Every device in a list, one after the other. One that cannot be reached does not stop the rest, but it does count."""
 	entries = network.loadList(args.devices)
 	results, trouble = [], []
 	if args.certificate and not Path(args.certificate).is_dir():
@@ -290,10 +290,10 @@ def several(args, settings, secrets):
 			system = network.open(entry, secrets)
 			result = check(settings, system, given(args, settings, system))
 			if system.device:
-				# the CVE list is fresh now or can't be reached. Either way once is enough
+				# the CVE list is fresh now or cannot be reached. Either way once is enough
 				gates.mayDownload = False
 		except (remote.ConnectError, system_access.ConnectionLost) as error:
-			crash_log.record("%s couldn't be checked" % entry["name"], error)
+			crash_log.record("%s could not be checked" % entry["name"], error)
 			trouble.append({"system": entry["name"], "error": str(error)})
 			missed(args, [(entry["name"], entry["host"] or entry["azure"], str(error))], listed=True)
 			tell(args, "%-8s %s: %s" % ("NO CHECK", entry["name"], str(error).split("\n")[0]))
@@ -311,7 +311,7 @@ def several(args, settings, secrets):
 				tell(args, "No certificate for %s: %s" % (entry["name"], error))
 	if args.json:
 		writeJson(args, {"results": [outputs.forPrograms(result) for result in results], "unreached": trouble})
-	tell(args, "%d passed, %d blocked, %d couldn't be checked" % (sum(result["passed"] for result in results), sum(not result["passed"] for result in results), len(trouble)))
+	tell(args, "%d passed, %d blocked, %d could not be checked" % (sum(result["passed"] for result in results), sum(not result["passed"] for result in results), len(trouble)))
 	return 2 if trouble else 0 if all(result["passed"] for result in results) else 1
 
 
@@ -347,7 +347,7 @@ def script(args, settings, system):
 		try:
 			askMissing(settings, system, answers)
 		except EOFError:
-			# Windows calls an empty input a terminal too. What isn't answered is reported as not answered
+			# Windows calls an empty input a terminal too. What is not answered is reported as not answered
 			print()
 	result = check(settings, system, answers)
 	if args.json:
@@ -366,7 +366,7 @@ def scheduled(args):
 	ini = args.ini
 	last = outputs.lastRun()
 	if not args.now and ini["min_hours_between"] and last and datetime.now().astimezone() - last < timedelta(hours=ini["min_hours_between"]):
-		print("The last run was at %s, so there's nothing to do yet." % last.strftime("%Y-%m-%d %H:%M"))
+		print("The last run was at %s, so this run is skipped." % last.strftime("%Y-%m-%d %H:%M"))
 		return 0
 	if not args.now and ini["max_delay_minutes"]:
 		wait = random.uniform(0, ini["max_delay_minutes"] * 60)
@@ -402,7 +402,7 @@ def overview(args):
 	for state, word in fleet.WORDS.items():
 		print("%-15s %d" % (word, sum(row["state"] == state for row in rows)))
 	if unreadable:
-		print("%s couldn't be read, see the error log" % gates.plural(unreadable, "file"))
+		print("%s could not be read, see the error log" % gates.plural(unreadable, "file"))
 	for path in paths:
 		print("Saved: %s" % path)
 	return 0 if rows and all(row["state"] == "passed" for row in rows) else 1
@@ -414,7 +414,7 @@ def listSystems(args):
 		added, unreadable = systems.addReports(args.ini, args.add_reports)
 		tell(args, "%s added to the list" % gates.plural(added, "report"))
 		if unreadable:
-			print("%s couldn't be read, see the error log" % gates.plural(unreadable, "file"), file=sys.stderr)
+			print("%s could not be read, see the error log" % gates.plural(unreadable, "file"), file=sys.stderr)
 	if args.forget:
 		systems.forget(args.ini, args.forget)
 		tell(args, "%s is off the list. Its saved checks are still there." % args.forget)
@@ -437,13 +437,13 @@ def parse():
 	parser.add_argument("--cli", action="store_true", help="run in the terminal, for servers without a screen")
 	parser.add_argument("--guide", action="store_true", help="walk through the checks and fixes in the terminal, step by step")
 	parser.add_argument("--open", metavar="FILE", help="show a saved check from the history folder. With --certificate, also write its certificate")
-	parser.add_argument("--no-save", action="store_true", help="don't keep this run in the history folder")
+	parser.add_argument("--no-save", action="store_true", help="do not keep this run in the history folder")
 	parser.add_argument("--answer", action="append", default=[], metavar="GATE.KEY=VALUE", help="answer a question up front, for example cloudflare.facing=no")
 	parser.add_argument("--certificate", metavar="PATH", help="with --cli: write the certificate to this file or folder when the system passes")
 	parser.add_argument("--json", metavar="FILE", help="with --cli: write the full result as JSON. With - as the file, only JSON goes to the output and nothing is asked")
 	parser.add_argument("--settings", metavar="FILE", help="use this settings.ini instead of the one beside the tool")
 	parser.add_argument("--scheduled", action="store_true", help="run unattended, for Group Policy, a scheduled task or cron. settings.ini says where the reports go")
-	parser.add_argument("--now", action="store_true", help="with --scheduled: don't wait and don't skip")
+	parser.add_argument("--now", action="store_true", help="with --scheduled: do not wait and do not skip")
 	parser.add_argument("--collect", metavar="FOLDER", help="make one overview (CSV and web page) of every report in a folder, then stop")
 	parser.add_argument("--to", metavar="FOLDER", help="with --collect: where the overview goes")
 	parser.add_argument("--max-age", type=int, default=0, metavar="DAYS", help="with --collect, --systems or --export: call a report old after this many days")
@@ -454,7 +454,7 @@ def parse():
 	parser.add_argument("--forget", metavar="NAME", help="take one system off the list, by its name or address")
 	parser.add_argument("--force", action="store_true", help="replace files that already exist")
 	parser.add_argument("--config", metavar="FILE", help="use this settings file instead of gates.json")
-	parser.add_argument("--simulate", metavar="FILE", help="check a made-up system from a scenario file instead of this one")
+	parser.add_argument("--simulate", metavar="FILE", help="check a simulated system from a scenario file instead of this one")
 	parser.add_argument("--remote", metavar="HOST", help="check another system by host name or IP address, over SSH or PowerShell remoting. Also user@host and host:port")
 	parser.add_argument("--user", metavar="NAME", default="", help="with --remote or --device: the account to sign in with there")
 	parser.add_argument("--device", metavar="HOST", help="check a network device or appliance by host name or IP address. With --devices: the name of one entry in that list")
@@ -473,7 +473,7 @@ def complain(args, error):
 	"""Exit code 2 always says why, also to a program."""
 	if args.json == "-":
 		writeJson(args, outputs.troubleForPrograms(str(error)))
-	print("Couldn't run: %s" % error, file=sys.stderr)
+	print("Could not run: %s" % error, file=sys.stderr)
 	return 2
 
 
@@ -487,7 +487,7 @@ def main():
 	args = parse()
 	for stream in (sys.stdout, sys.stderr):
 		if stream is not None:
-			# a program name in another alphabet mustn't stop a run whose output goes to a file
+			# a program name in another alphabet must not stop a run whose output goes to a file
 			stream.reconfigure(errors="replace") if stream.isatty() else stream.reconfigure(encoding="utf-8", errors="replace")
 	busy = args.cli or args.guide or args.open or args.update_cves or args.import_cves or args.scheduled or args.collect or args.systems or args.export or args.add_reports or args.forget or args.json == "-" or args.device or args.devices or args.azure or args.find_azure
 	try:
@@ -497,7 +497,7 @@ def main():
 		args.config = args.config or args.ini["gates"] or None
 		gates.sharedList, gates.mayDownload = args.ini["cve_list"] or None, args.ini["download_cves"]
 	except gates.SettingsError as error:
-		crash_log.record("settings.ini couldn't be used", error)
+		crash_log.record("settings.ini could not be used", error)
 		if args.scheduled:
 			outputs.rememberTrouble(str(error))
 		return complain(args, error) if busy or sys.stderr is not None else tellInWindow(error)
@@ -505,7 +505,7 @@ def main():
 		try:
 			return terminal(args)
 		except (gates.SettingsError, cve_feed.FeedError, history.RecordError, remote.ConnectError, system_access.ConnectionLost) as error:
-			crash_log.record("The run couldn't start or finish", error)
+			crash_log.record("The run could not start or finish", error)
 			return complain(args, error)
 		except (KeyboardInterrupt, EOFError):
 			print("\nStopped before the end.", file=sys.stderr)
@@ -514,13 +514,13 @@ def main():
 			crash_log.record("The run stopped", error)
 			return complain(args, crash_log.explain(error))
 	if os.name != "nt" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-		print("There's no screen to open a window on. Add --guide to be walked through it in the terminal.", file=sys.stderr)
+		print("There is no screen to open a window on. Add --guide to be walked through it in the terminal.", file=sys.stderr)
 		return 2
 	try:
 		import window
 	except ImportError as error:
 		crash_log.record("This Python has no window support", error)
-		print("This Python can't open windows. Add --guide to be walked through it in the terminal.", file=sys.stderr)
+		print("This Python cannot open windows. Add --guide to be walked through it in the terminal.", file=sys.stderr)
 		return 2
 	return window.start(args, loadScenario(args.simulate) if args.simulate else system_access.RealSystem())
 

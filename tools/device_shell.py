@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # device_shell: talks to the command line of a network device over ssh, the way a person would: wait for the prompt, type, read.
-"""Most network devices can't run a program for us, so there's no helper on the other side as in remote.py.
-What's typed comes from platforms.py. Whatever a person puts in a gate has to get through onlyLooks() first.
+"""Most network devices cannot run a program for us, so there is no helper on the other side as in remote.py.
+What is typed comes from platforms.py. Whatever a person puts in a gate has to get through onlyLooks() first.
 """
 
 import os
@@ -57,8 +57,8 @@ class Terminal:
 		try:
 			self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0, **options)
 		except OSError as error:
-			crash_log.record("The connection program couldn't be started", error)
-			raise remote.ConnectError("%s couldn't be started (%s)." % (Path(args[0]).name, type(error).__name__)) from error
+			crash_log.record("The connection program could not be started", error)
+			raise remote.ConnectError("%s could not be started (%s)." % (Path(args[0]).name, type(error).__name__)) from error
 
 		def answers():
 			with self.process.stdout as source:
@@ -107,7 +107,7 @@ class Terminal:
 				if len(raw) > MAX_OUTPUT:
 					self.close()
 					raise ConnectionLost("The device sent more than fits.")
-			# a prompt can only be at the very end, so the rest needn't be cleaned each time
+			# a prompt can only be at the very end, so the rest need not be cleaned each time
 			tail = clean(raw[-600:].decode("utf-8", "replace")).split("\n")[-1]
 			if MORE.search(tail) and len(raw) > turned:
 				turned = len(raw)
@@ -118,7 +118,7 @@ class Terminal:
 			else:
 				quiet = done(tail, block is None)
 		self.close()
-		raise ConnectionLost("The device stopped answering, or its prompt wasn't recognized.")
+		raise ConnectionLost("The device stopped answering, or its prompt was not recognized.")
 
 	def begin(self, setup, timeout):
 		"""Find the prompt, then type the setup lines. Devices without a prompt we know end here."""

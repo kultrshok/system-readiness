@@ -32,7 +32,7 @@ REMOTE_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
 
 
 class ConnectError(Exception):
-	"""Why the other system can't be checked and what to do about it, worded for the person."""
+	"""Why the other system cannot be checked and what to do about it, worded for the person."""
 
 
 def splitTarget(text):
@@ -44,14 +44,14 @@ def splitTarget(text):
 	if found:
 		host, port = found.group(1), int(found.group(2)) if found.group(2) else None
 	if not HOST.fullmatch(host) or (port is not None and not 0 < port < 65536):
-		raise ConnectError("\"%s\" isn't a host name or IP address. Use a form like web01, web01.example.com or 192.0.2.10." % text[:80])
+		raise ConnectError("\"%s\" is not a host name or IP address. Use a form like web01, web01.example.com or 192.0.2.10." % text[:80])
 	return host, port, checkUser(user) if mark else ""
 
 
 def checkUser(user):
 	user = user.strip()
 	if user and not USER.fullmatch(user):
-		raise ConnectError("That user name has characters that don't belong in one.")
+		raise ConnectError("That user name has characters that do not belong in one.")
 	return user
 
 
@@ -64,8 +64,8 @@ class Channel:
 		try:
 			self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **options)
 		except OSError as error:
-			crash_log.record("The connection program couldn't be started", error)
-			raise ConnectError("%s couldn't be started (%s)." % (Path(args[0]).name, type(error).__name__)) from error
+			crash_log.record("The connection program could not be started", error)
+			raise ConnectError("%s could not be started (%s)." % (Path(args[0]).name, type(error).__name__)) from error
 
 		def answers():
 			with self.process.stdout as lines:
@@ -208,7 +208,7 @@ class RemoteLinux(RemoteSystem):
 		"""Read from the kernel's own list, because not every system has a tool to try a port with."""
 		code, output = self.ask("cat /proc/net/tcp; cat /proc/net/tcp6 2>/dev/null || true")
 		if code != 0 or "local_address" not in output:
-			raise OSError("the list of open ports can't be read")
+			raise OSError("the list of open ports cannot be read")
 		local = {"00000000", "0100007F", "0" * 32, "0000000000000000FFFF00000100007F"}
 		for line in output.splitlines():
 			parts = line.split()
@@ -268,7 +268,7 @@ class RemoteWindows(RemoteSystem):
 			self.channel.send("$r = $null; try { $r = %s } catch { $r = '!' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(\"$_\")) }; \"%s $r\"" % (self.wrap % block, mark))
 			text = self.channel.wait(mark, timeout + 20)
 		if text.startswith("!") or not text:
-			raise ConnectionLost("The other system didn't take the question: %s" % (base64.b64decode(text[1:]).decode("utf-8", "replace")[:300] or "no answer"))
+			raise ConnectionLost("The other system did not take the question: %s" % (base64.b64decode(text[1:]).decode("utf-8", "replace")[:300] or "no answer"))
 		answer = json.loads(base64.b64decode(text.split()[-1]).decode("utf-8", "replace"))
 		if not answer["ok"]:
 			raise OSError(str(answer["value"])[:2000])
@@ -278,7 +278,7 @@ class RemoteWindows(RemoteSystem):
 		try:
 			return self.ask(script, timeout)
 		except OSError as error:
-			crash_log.record("The other system couldn't answer a question", error)
+			crash_log.record("The other system could not answer a question", error)
 			return otherwise
 
 	def run(self, *args, timeout=60):
@@ -366,12 +366,12 @@ def sshProgram():
 
 
 def sshSettings(program, host, port, user):
-	"""What the person's own ssh settings say about this host: its real address, its port, and whether it's reached through another one."""
+	"""What the person's own ssh settings say about this host: its real address, its port, and whether it is reached through another one."""
 	args = [program, "-G"] + (["-p", str(port)] if port else []) + (["-l", user] if user else []) + ["--", host]
 	try:
 		done = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
 	except (OSError, subprocess.TimeoutExpired) as error:
-		crash_log.record("The ssh settings couldn't be read", error)
+		crash_log.record("The ssh settings could not be read", error)
 		return {}
 	return dict(line.split(" ", 1) for line in done.stdout.decode("utf-8", "replace").splitlines() if " " in line)
 
@@ -382,18 +382,18 @@ OLD_CRYPTO = {"key exchange method": "KexAlgorithms", "host key type": "HostKeyA
 def sshTrouble(errors, host):
 	text = "\n".join(errors)
 	if "IDENTIFICATION HAS CHANGED" in text:
-		return "%s doesn't show the same identity key as last time. It may have been rebuilt, or somebody may be in between. Don't sign in. Ask the system's admin which it is. If it was rebuilt, remove the old key with: ssh-keygen -R %s" % (host, host)
+		return "%s does not show the same identity key as last time. It may have been rebuilt, or somebody may be in between. Do not sign in. Confirm with the system's administrator. If it was rebuilt, remove the old key with: ssh-keygen -R %s" % (host, host)
 	if "Host key verification failed" in text:
-		return "The identity key of %s wasn't accepted. Connect once with ssh from a terminal, compare the key with what the admin gives you, then try again." % host
+		return "The identity key of %s was not accepted. Connect once with ssh from a terminal, verify the key with the system's administrator, then try again." % host
 	old = re.search(r"no matching (key exchange method|host key type|cipher|MAC) found\. Their offer: ([\w@.,+-]+)", text)
 	if old:
 		name, first = OLD_CRYPTO[old.group(1)], old.group(2).split(",")[0]
-		return "%s only offers old encryption (%s) that ssh on this computer no longer uses. The best fix is a newer software version or newer SSH settings on the device. Until then, add this to your ssh config file for this one device:\n\nHost %s\n    %s +%s" % (host, old.group(2)[:200], host, name, first)
+		return "%s only offers old encryption (%s) that ssh on this computer no longer uses. Preferred fix: update the software or SSH settings on the device. Until then, add this to your ssh config file for this one device:\n\nHost %s\n    %s +%s" % (host, old.group(2)[:200], host, name, first)
 	if "Permission denied" in text or "Too many authentication failures" in text:
-		return "%s didn't accept the sign-in. Check the user name, and the password or key." % host
+		return "%s did not accept the sign-in. Check the user name, and the password or key." % host
 	if "timed out" in text or "refused" in text or "No route" in text:
-		return "%s doesn't answer over SSH. Check the name, that it's on, and that a firewall doesn't block it." % host
-	return "The SSH connection to %s didn't work: %s" % (host, next((line for line in reversed(errors) if line.strip()), "no reason given"))
+		return "%s does not answer over SSH. Check the name, that it is on, and that a firewall does not block it." % host
+	return "The SSH connection to %s did not work: %s" % (host, next((line for line in reversed(errors) if line.strip()), "no reason given"))
 
 
 ASK = "#!/bin/sh\nexec \"$READINESS_PYTHON\" -E -s -B \"$READINESS_ASKPASS\" \"$@\"\n"
@@ -434,7 +434,7 @@ def sshChannel(program, host, port, user, command, ready, window, kind=Channel):
 					asking = dict(os.environ, SSH_ASKPASS=str(helper), SSH_ASKPASS_REQUIRE="force", READINESS_PYTHON=sys.executable, READINESS_ASKPASS=str(Path(__file__).with_name("askpass.py")))
 					channel, errors = attempt([], SIGN_IN, env=asking, start_new_session=True)
 	if channel is None:
-		crash_log.record("The SSH connection didn't work: %s" % " / ".join(errors[-5:]))
+		crash_log.record("The SSH connection did not work: %s" % " / ".join(errors[-5:]))
 		raise ConnectError(sshTrouble(errors, host))
 	return channel
 
@@ -457,7 +457,7 @@ def isAddress(host):
 
 
 def nameFor(address):
-	"""The name behind an address, when the name leads back to it. Windows only trusts its own sign-in when it's given a name."""
+	"""The name behind an address, when the name leads back to it. Windows only trusts its own sign-in when it is given a name."""
 	try:
 		name = socket.gethostbyaddr(address)[0]
 		return name if HOST.fullmatch(name) and address in {item[4][0] for item in socket.getaddrinfo(name, None)} else address
@@ -473,15 +473,15 @@ def sessionChannel(host, user, ssl, window):
 	try:
 		answer = channel.wait("@@open", SIGN_IN)
 	except ConnectionLost as error:
-		raise ConnectError("PowerShell on this computer couldn't open the connection: %s" % (" ".join(channel.errors[-3:])[:300] or error)) from error
+		raise ConnectError("PowerShell on this computer could not open the connection: %s" % (" ".join(channel.errors[-3:])[:300] or error)) from error
 	if answer != "yes":
 		channel.close()
 		why = base64.b64decode(answer[1:]).decode("utf-8", "replace")
-		crash_log.record("The PowerShell remoting connection didn't work: %s" % why)
-		advice = "Use an account that's an admin on %s, or a member of its Remote Management Users group." % name
+		crash_log.record("The PowerShell remoting connection did not work: %s" % why)
+		advice = "Use an account that is an admin on %s, or a member of its Remote Management Users group." % name
 		if isAddress(name):
-			advice = "Try its host name instead of the IP address. Windows accepts an address only over HTTPS, or when it's on this computer's TrustedHosts list."
-		raise ConnectError("%s didn't accept the connection. %s\n\nWindows says: %s" % (name, advice, " ".join(why.split())[:400]))
+			advice = "Try its host name instead of the IP address. Windows accepts an address only over HTTPS, or when it is on this computer's TrustedHosts list."
+		raise ConnectError("%s did not accept the connection. %s\n\nWindows says: %s" % (name, advice, " ".join(why.split())[:400]))
 	return channel
 
 
@@ -501,10 +501,10 @@ def open(target, user="", window=False):
 	hello = "" if throughOther else banner(real, number)
 	if hello is None:
 		both = os.name == "nt" and not port
-		raise ConnectError("%s doesn't answer%s. Check the name or address, that the system is on, and that its firewall lets you in.\n\nA Linux system needs its SSH server running. A Windows system needs %s." % (
+		raise ConnectError("%s does not answer%s. Check the name or address, that the system is on, and that its firewall permits the connection.\n\nA Linux system needs its SSH server running. A Windows system needs %s." % (
 			host, " on port %d (SSH)%s" % (number, ", 5985 or 5986 (PowerShell remoting)" if both else ""), "PowerShell remoting turned on" if both else "its OpenSSH server running, or run this tool from a Windows computer, which can use PowerShell remoting"))
 	if program is None:
-		raise ConnectError("This computer has no ssh program. On Windows it's an optional feature called OpenSSH Client. You can also copy this tool to %s and run it there." % host)
+		raise ConnectError("This computer has no ssh program. On Windows it is an optional feature called OpenSSH Client. You can also copy this tool to %s and run it there." % host)
 	if "windows" in hello.lower():
 		return RemoteWindows(host, "SSH", lambda: sshChannel(program, host, port, user, POWERSHELL, "'@@ready'", window))
 	return RemoteLinux(host, "SSH", lambda: sshChannel(program, host, port, user, "sh", LINUX_READY, window))

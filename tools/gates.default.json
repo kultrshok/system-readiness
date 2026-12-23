@@ -76,15 +76,15 @@
 			"platform": "both",
 			"role": "both",
 			"help": [
-				"Get the Zscaler Client Connector installer from your software portal or the Zscaler team. They know which settings go with it.",
+				"Get the Zscaler Client Connector installer from your software portal or the Zscaler team. Confirm the required settings with them.",
 				"Windows: Run the installer (admin), then look for ZSATunnel in services.msc. It has to say Running.",
 				"Linux: Install the package you were given (admin).",
-				"Linux: Check that it's alive: systemctl status zstunnel   has to say active (running).",
-				"Open Zscaler and sign in with your work account, if it asks.",
-				"Run the checks again to prove it worked.",
+				"Linux: Verify the service: systemctl status zstunnel   has to say active (running).",
+				"If prompted, sign in to Zscaler with a work account.",
+				"Run the checks again to verify the fix.",
 				"https://help.zscaler.com/zscaler-client-connector/troubleshooting-zscaler-client-connector"
 			],
-			"why": "Zscaler checks web traffic before it gets here. Without it, one bad link goes straight to this system.",
+			"why": "Zscaler inspects web traffic before it reaches the system. Without it, malicious content is delivered unfiltered.",
 			"options": {
 				"windowsServices": [
 					"ZSATunnel"
@@ -114,18 +114,18 @@
 			"platform": "both",
 			"role": "both",
 			"help": [
-				"Get the Tanium client from your software portal or the Tanium team. The installer has to come with your own tanium-init.dat file. Without it the client doesn't know who to call.",
+				"Get the Tanium client from your software portal or the Tanium team. The installer has to come with your own tanium-init.dat file. Without it the client cannot locate its server.",
 				"Windows: Run the installer (admin), then look for Tanium Client in services.msc. It has to say Running.",
 				"Debian: Install it from its folder (admin): sudo dpkg -i taniumclient*.deb",
 				"Red Hat: Install it from its folder (admin): sudo dnf install ./TaniumClient*.rpm",
 				"Amazon: Install it from its folder (admin): sudo yum install ./TaniumClient*.rpm",
 				"SUSE: Install it from its folder (admin): sudo zypper install ./TaniumClient*.rpm",
 				"Linux: Put your own file in place (admin): sudo cp tanium-init.dat /opt/Tanium/TaniumClient/",
-				"Linux: Start it, now and after every restart (admin): sudo systemctl enable --now taniumclient",
-				"Run the checks again to prove it worked.",
+				"Linux: Enable and start it (admin): sudo systemctl enable --now taniumclient",
+				"Run the checks again to verify the fix.",
 				"https://docs.tanium.com/en/user-guides/core-platform/tanium-client/2026h2/troubleshooting"
 			],
-			"why": "You can't fix what you can't see. Without Tanium, this system drops off the patch team's map.",
+			"why": "Without Tanium, the system is missing from inventory and patch management.",
 			"options": {
 				"windowsServices": [
 					"Tanium Client"
@@ -153,15 +153,15 @@
 			"platform": "both",
 			"role": "both",
 			"help": [
-				"In Cribl, open the Edge fleet this system belongs to and choose Add/Update Edge Node. It gives you an install command with your leader address and token already in it.",
+				"In Cribl, open the Edge fleet this system belongs to and choose Add/Update Edge Node. It generates an install command containing the leader address and token.",
 				"Windows: Run that command from an admin command prompt (admin), then look for Cribl in services.msc. It has to say Running.",
 				"Linux: Paste that command into a terminal and run it (admin).",
-				"Linux: Check that it's alive: systemctl status cribl-edge   has to say active (running).",
-				"Run the checks again to prove it worked.",
+				"Linux: Verify the service: systemctl status cribl-edge   has to say active (running).",
+				"Run the checks again to verify the fix.",
 				"https://docs.cribl.io/edge/deploy-windows/",
 				"https://docs.cribl.io/edge/deploy-linux/"
 			],
-			"why": "Logs are how we find out what happened. Without Cribl, this system's side of the story never gets told.",
+			"why": "Without Cribl, this system's logs are not forwarded and are unavailable to an investigation.",
 			"options": {
 				"windowsServices": [
 					"cribl",

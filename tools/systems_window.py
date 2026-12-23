@@ -92,7 +92,7 @@ class Chart(tk.Canvas):
 		if not self.over or not self.winfo_viewable():
 			return
 		box = tk.Toplevel(self)
-		# out of sight until it has its place
+		# hidden until positioned
 		box.withdraw()
 		box.wm_overrideredirect(True)
 		tk.Label(box, text=self.over[4], background="#111827", foreground="#FFFFFF", justify="left", wraplength=360, padx=10, pady=7).pack()
@@ -136,7 +136,7 @@ class Systems:
 		self.exportButton.pack(side="right")
 		add = ttk.Button(bar, text="Import reports", command=self.add)
 		add.pack(side="right", padx=8)
-		Tip(self.chartsButton, "The big picture. Click a bar or a number to see the systems behind it.")
+		Tip(self.chartsButton, "Summary charts. Click a bar or a number to list the systems behind it.")
 		Tip(self.listButton, "Every system, worst first.")
 		Tip(self.exportButton, "Writes the dashboard as a web page to share, two CSV files and a Markdown file for other tools.")
 		Tip(add, "Adds the saved checks in a folder to this list, such as an older history folder or the share that Group Policy runs write to.")
@@ -200,8 +200,8 @@ class Systems:
 
 	def say(self, note=""):
 		if not self.ini["keep_systems"]:
-			note = note or "The list is turned off: keep_systems = no in settings.ini. New checks aren't added."
-		self.status.configure(text=note or (systems.summary(self.rows) if self.rows else "Nothing here yet. Every system you check gets added by itself. Simulations don't."))
+			note = note or "The list is turned off: keep_systems = no in settings.ini. New checks are not added."
+		self.status.configure(text=note or (systems.summary(self.rows) if self.rows else "No systems listed. Checked systems are added automatically; simulations are not."))
 
 	# ------------------------------------------------------------ charts
 	def showCharts(self):
@@ -215,7 +215,7 @@ class Systems:
 		self.charts.canvas.yview_moveto(0)
 		if not self.rows:
 			if self.busy:
-				ttk.Label(self.charts.inside, text="Reading the list of systems. One moment.", style="Head.TLabel").pack(pady=60)
+				ttk.Label(self.charts.inside, text="Reading the list of systems.", style="Head.TLabel").pack(pady=60)
 			return
 		inside = ttk.Frame(self.charts.inside)
 		inside.pack(fill="x", padx=(0, 12))
@@ -236,7 +236,7 @@ class Systems:
 		box = self.card(inside, "Over time", "How the systems on this list were doing at the time.")
 		self.legend(box, [(COLORS[state], WORDS[state]) for state in STACK])
 		self.columns(box, dashboard.trend(self.rows))
-		# everything gets its final size before the first look
+		# finalize sizes before first display
 		self.root.update_idletasks()
 
 	def groupVariable(self):
@@ -293,7 +293,7 @@ class Systems:
 	def bars(self, parent, items):
 		"""items: [(name, [(color, count)], hover text, click)]"""
 		most = max(sum(number for _, number in parts) for _, parts, _, _ in items)
-		# rows grow with the text, or names run into each other on a screen that's set to 150 percent
+		# rows grow with the text, or names run into each other on a screen that is set to 150 percent
 		line = lineHeight(self.root)
 		tall = line + 13
 		thick = min(24, line + 1)
@@ -369,7 +369,7 @@ class Systems:
 		self.removeButton.pack(side="right")
 		self.blockButton = ttk.Button(top, text="Put in a block", command=self.putInBlock, state="disabled")
 		self.blockButton.pack(side="right", padx=8)
-		Tip(self.removeButton, "Takes the marked systems off the list, for example when they're gone for good. Their saved checks stay.")
+		Tip(self.removeButton, "Takes the marked systems off the list, such as decommissioned ones. Their saved checks stay.")
 		Tip(self.blockButton, "Blocks are groups you name, such as Web servers or Branch office. Mark several systems with Ctrl or Shift.")
 		body = ttk.Frame(self.listFrame)
 		body.pack(fill="both", expand=True)
@@ -497,13 +497,13 @@ class Systems:
 
 	def remove(self):
 		rows = self.chosen
-		if messagebox.askyesno(TITLE, "Take %s off the list?\n\nThe saved checks under Past checks stay. Check it again and it's back." % (rows[0]["system"] if len(rows) == 1 else "%d systems" % len(rows)), default="no", parent=self.root):
+		if messagebox.askyesno(TITLE, "Take %s off the list?\n\nThe saved checks under Past checks stay. Checking it again adds it back." % (rows[0]["system"] if len(rows) == 1 else "%d systems" % len(rows)), default="no", parent=self.root):
 			self.work("Removing", lambda: [systems.remove(self.ini, row) for row in rows], lambda _: self.load())
 
 	def add(self):
 		folder = filedialog.askdirectory(parent=self.root, title="A folder with saved checks", mustexist=True)
 		if folder:
-			self.work("Adding the reports in %s" % folder, lambda: systems.addReports(self.ini, folder), lambda found: self.load("%s added.%s" % (gates.plural(found[0], "report"), " %s couldn't be read." % gates.plural(found[1], "file") if found[1] else "")))
+			self.work("Adding the reports in %s" % folder, lambda: systems.addReports(self.ini, folder), lambda found: self.load("%s added.%s" % (gates.plural(found[0], "report"), " %s could not be read." % gates.plural(found[1], "file") if found[1] else "")))
 
 	def export(self):
 		folder = filedialog.askdirectory(parent=self.root, title="Where should the reports go?", mustexist=True)
@@ -516,7 +516,7 @@ class Systems:
 
 		def done(paths):
 			self.say("Saved in %s: %s" % (folder, ", ".join(path.name for path in paths)))
-			if messagebox.askyesno(TITLE, "The reports are saved. They list what's wrong with your systems, so share them only with people who need them.\n\nOpen the dashboard page now?", parent=self.root):
+			if messagebox.askyesno(TITLE, "The reports are saved. They list what is wrong with your systems, so restrict access to them.\n\nOpen the dashboard page now?", parent=self.root):
 				webbrowser.open(paths[0].resolve().as_uri())
 		self.work("Writing the reports", lambda: dashboard.export(rows, folder, force=True), done)
 

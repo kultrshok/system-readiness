@@ -21,7 +21,7 @@ start)
 	*) answer error "tool_path has to be a full path, such as /opt/system-readiness." ;;
 	esac
 	[ -f "$tool/system-readiness.sh" ] || answer error "There is no System Readiness in the folder given as tool_path."
-	# the checks take minutes and a workflow step doesn't wait that long, so they run on their own and a later step reads the result
+	# the checks take minutes and a workflow step does not wait that long, so they run on their own and a later step reads the result
 	setsid sh "$tool/system-readiness.sh" --scheduled --now </dev/null >/dev/null 2>&1 &
 	answer started ""
 	;;

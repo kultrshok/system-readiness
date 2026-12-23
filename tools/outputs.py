@@ -47,7 +47,7 @@ def load(path=None):
 		parser.optionxform = str
 		parser.read_string(path.read_text(encoding="utf-8-sig"), str(path))
 	except (OSError, UnicodeDecodeError, configparser.Error) as error:
-		raise gates.SettingsError("%s can't be read: %s" % (path, " ".join(str(error).split()))) from error
+		raise gates.SettingsError("%s cannot be read: %s" % (path, " ".join(str(error).split()))) from error
 
 	def bad(key, need):
 		return gates.SettingsError("%s: %s has to be %s." % (path, key, need))
@@ -72,7 +72,7 @@ def load(path=None):
 				settings["blocks"].append((name.strip()[:100], patterns))
 			continue
 		if section not in KNOWN:
-			raise gates.SettingsError("%s: there's no section [%s]. Known: output, run, answers, blocks." % (path, section))
+			raise gates.SettingsError("%s: there is no section [%s]. Known: output, run, answers, blocks." % (path, section))
 		for key, value in rows.items():
 			value = value.strip()
 			if key not in KNOWN[section]:
@@ -109,7 +109,7 @@ def answersFor(settings, system):
 
 # ------------------------------------------------------------ what programs read
 def forPrograms(result):
-	"""The result with the fields a script needs up front. The format only grows: fields aren't renamed or removed within a version."""
+	"""The result with the fields a script needs up front. The format only grows: fields are not renamed or removed within a version."""
 	names = lambda status: [gate["name"] for gate in result["gates"] if gate["status"] == status]
 	return dict({
 		"format": FORMAT, "version": FORMAT_VERSION, "tool": crash_log.version(), "status": "passed" if result["passed"] else "blocked", "exit_code": 0 if result["passed"] else 1,
@@ -122,7 +122,7 @@ def troubleForPrograms(text):
 
 
 def flat(result, record=""):
-	"""One level of plain values, for tools that can't handle lists, such as a workflow step."""
+	"""One level of plain values, for tools that cannot handle lists, such as a workflow step."""
 	fix = "\n\n".join(gates.explain(gate) for gate in result["gates"] if gate["status"] == gates.RED)
 	whole = forPrograms(result)
 	return {
@@ -155,7 +155,7 @@ def csvText(headings, rows):
 
 # ------------------------------------------------------------ writing
 def content(kind, result):
-	"""Bytes for one format, or None when it doesn't apply to this result."""
+	"""Bytes for one format, or None when it does not apply to this result."""
 	if kind == "base64":
 		return (history.encode(result) + "\n").encode("ascii")
 	if kind == "json":
@@ -189,7 +189,7 @@ def put(folder, name, data):
 
 
 def machineFolder():
-	"""Where an unattended run keeps its last result and reports it couldn't deliver yet."""
+	"""Where an unattended run keeps its last result and reports it could not deliver yet."""
 	if os.name == "nt":
 		return Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "SystemReadiness"
 	return Path("/var/lib/system-readiness") if os.geteuid() == 0 else gates.userFolder()
@@ -212,8 +212,8 @@ def deliver(settings, result):
 		try:
 			paths.append(put(folder, file, data))
 		except OSError as error:
-			crash_log.record("A report couldn't be written to %s" % folder, error)
-			trouble = "The report folder %s couldn't be written to (%s)." % (folder, error.strerror or type(error).__name__)
+			crash_log.record("A report could not be written to %s" % folder, error)
+			trouble = "The report folder %s could not be written to (%s)." % (folder, error.strerror or type(error).__name__)
 			paths.append(put(machineFolder() / "waiting", file, data))
 	if settings["folder"] and settings["local_copy"]:
 		paths.append(history.save(result))
@@ -229,7 +229,7 @@ def deliverWaiting(settings):
 			put(settings["folder"], path.name, path.read_bytes())
 			path.unlink()
 		except OSError as error:
-			crash_log.record("A waiting report couldn't be delivered", error)
+			crash_log.record("A waiting report could not be delivered", error)
 			return
 
 

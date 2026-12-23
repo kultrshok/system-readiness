@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Offline tests: made-up systems, made-up CVEs, no network. Run: python tests/run_tests.py
+# Offline tests: simulated systems, simulated CVEs, no network. Run: python tests/run_tests.py
 import threading
 import base64
 import contextlib
@@ -169,7 +169,7 @@ class WorkstationOrServer(unittest.TestCase):
 
 
 class NeverPassesUnchecked(unittest.TestCase):
-	"""Anything that can't be measured has to count as failed."""
+	"""Anything that cannot be measured has to count as failed."""
 
 	def status(self, system, ident):
 		return byId(gates.run(gates.defaults(), system, NOT_FACING))[ident]["status"]
@@ -361,7 +361,7 @@ class Versions(unittest.TestCase):
 
 
 class FakeNvd:
-	"""Stands in for cve_feed.fetch: serves made-up feeds and counts what was asked."""
+	"""Stands in for cve_feed.fetch: serves simulated feeds and counts what was asked."""
 
 	def __init__(self, records, corrupt=False):
 		body = json.dumps({"vulnerabilities": [{"cve": r} for r in records]}).encode()
@@ -422,7 +422,7 @@ class Feed(unittest.TestCase):
 		system.simulated = False
 		with mock.patch.object(gates, "feedPath", return_value=self.path), mock.patch.object(gates, "feedTarget", return_value=self.path):
 			with mock.patch.object(cve_feed, "fetch", side_effect=OSError("no network")):
-				self.assertIn("couldn't be downloaded", gates.refreshFeed(gates.defaults(), system, lambda text: None))
+				self.assertIn("could not be downloaded", gates.refreshFeed(gates.defaults(), system, lambda text: None))
 			with mock.patch.object(cve_feed, "fetch", FakeNvd(self.records)):
 				self.assertEqual(gates.refreshFeed(gates.defaults(), system, lambda text: None), "")
 		self.assertGreater(cve_feed.info(self.path)["date"].year, 2025)
@@ -520,7 +520,7 @@ class Certificates(unittest.TestCase):
 			data = certificate.build(result)
 		self.assertTrue(data.startswith(b"%PDF-") and data.endswith(b"%%EOF\n"))
 		joined = " ".join(texts)
-		for wanted in ("web01", "Windows Server 2022 Standard", "PASSED ALL 7 GATES", "Cribl agent wasn't found", "Example Line of Business App", "SIMULATION"):
+		for wanted in ("web01", "Windows Server 2022 Standard", "PASSED ALL 7 GATES", "Cribl agent was not found", "Example Line of Business App", "SIMULATION"):
 			self.assertIn(wanted, joined)
 
 	def testLongAndOddText(self):
@@ -585,7 +585,7 @@ class OtherSystems(unittest.TestCase):
 	@unittest.skipIf(os.name == "nt", "needs a Linux shell")
 	def testLinuxAnswersAreTheSame(self):
 		with tempfile.TemporaryDirectory() as folder:
-			odd = Path(folder) / "it's & [1] \u4e2d.txt"
+			odd = Path(folder) / "it is & [1] \u4e2d.txt"
 			odd.write_text("first\nsecond '\"`$(id)", encoding="utf-8")
 			other = remote.RemoteLinux("here", "SSH", lambda: remote.Channel(["sh"]))
 			other.channel.send(remote.LINUX_READY)
@@ -634,7 +634,7 @@ class OtherSystems(unittest.TestCase):
 			other.close()
 
 	def testWindowsQuestionsAreRunNotOnlyBuilt(self):
-		"""A script block that's only named answers with its own text."""
+		"""A script block that is only named answers with its own text."""
 		sent = []
 		class Shell:
 			lock, count, errors = threading.Lock(), 0, []
@@ -688,7 +688,7 @@ class Outputs(unittest.TestCase):
 		self.assertEqual(outputs.load(ROOT / "settings.ini"), outputs.STANDARD)
 
 	def testMistakesAreNamed(self):
-		for text, word in (("[output]\nfolders = x", "folders"), ("[out]\na = b", "[out]"), ("[output]\nformats = pdf", "formats"), ("[output]\nname = report", "name"), ("[output]\nname = ..\\{system}", "name"), ("[run]\ndownload_cves = maybe", "download_cves"), ("[run]\nmax_delay_minutes = -1", "max_delay"), ("nonsense", "can't be read")):
+		for text, word in (("[output]\nfolders = x", "folders"), ("[out]\na = b", "[out]"), ("[output]\nformats = pdf", "formats"), ("[output]\nname = report", "name"), ("[output]\nname = ..\\{system}", "name"), ("[run]\ndownload_cves = maybe", "download_cves"), ("[run]\nmax_delay_minutes = -1", "max_delay"), ("nonsense", "cannot be read")):
 			with self.assertRaises(gates.SettingsError) as caught:
 				outputs.load(self.ini(text))
 			self.assertIn(word, str(caught.exception))
@@ -762,7 +762,7 @@ class Outputs(unittest.TestCase):
 APP = ROOT / "foundry" / "app"
 
 
-@unittest.skipUnless(APP.is_dir(), "the Foundry app isn't in this copy")
+@unittest.skipUnless(APP.is_dir(), "the Foundry app is not in this copy")
 class FoundryApp(unittest.TestCase):
 	SCRIPTS = {"readiness_windows": "script.ps1", "readiness_linux": "script.sh"}
 
@@ -781,7 +781,7 @@ class FoundryApp(unittest.TestCase):
 			self.assertIn("name: " + path.stem.replace("_", " "), path.read_text(encoding="utf-8"))
 
 	def testWorkflowsOnlyReadDeclaredFields(self):
-		# a field that isn't in the output schema stops the install
+		# a field that is not in the output schema stops the install
 		for path in (APP / "workflows").iterdir():
 			text = path.read_text(encoding="utf-8")
 			used = re.findall(r"(\w+)\.RTR\.App_(\w+?)\.(\w+)", text)
@@ -974,7 +974,7 @@ class Window(unittest.TestCase):
 			self.assertIsNotNone(past.shown)
 		past.copy()
 		past.paste()
-		self.assertIn("isn't added", str(past.status["text"]))
+		self.assertIn("is not added", str(past.status["text"]))
 		with mock.patch("tkinter.messagebox.showerror") as told:
 			past.openString("nonsense")
 			self.assertTrue(told.called)
@@ -986,7 +986,7 @@ class Window(unittest.TestCase):
 		for name in ("dashboard", "past", "gates", "check", "gates", "past", "dashboard", "check"):
 			w.screens[name].invoke()
 			open = w.editor
-			# a second press mustn't put a second screen into the window
+			# a second press must not put a second screen into the window
 			w.screens[name].invoke()
 			self.assertIs(w.editor, open)
 			self.root.update()

@@ -153,12 +153,12 @@ def openLink(address):
 		try:
 			webbrowser.open(address)
 		except webbrowser.Error as error:
-			crash_log.record("The browser couldn't be opened", error)
+			crash_log.record("The browser could not be opened", error)
 
 
 MEANING = {
-	gates.PASS: "This gate passed.", gates.WARNING: "Worth fixing, but it doesn't stop the certificate. It gets printed on it.",
-	gates.RED: "This stops the certificate. Fix it, then run the checks again.", gates.NA: "This gate isn't for this kind of system.",
+	gates.PASS: "This gate passed.", gates.WARNING: "Does not block the certificate; printed on it.",
+	gates.RED: "Blocks the certificate. Remediate, then rerun the checks.", gates.NA: "This gate is not for this kind of system.",
 	None: "Not checked yet. Press Run checks.",
 }
 
@@ -194,7 +194,7 @@ class Card:
 				if status in (gates.RED, gates.WARNING):
 					copy = ttk.Button(self.top, text="Copy steps", command=self.copy)
 					copy.pack(side="right", padx=(0, 8))
-					Tip(copy, "Copies the reason, the steps and the links, ready to paste into a ticket or a mail.")
+					Tip(copy, "Copies the reason, the steps and the links, for a ticket or email.")
 				self.label()
 				if status == gates.RED:
 					self.toggle()
@@ -242,7 +242,7 @@ class Card:
 					link.bind(name, lambda event, address=address: openLink(address))
 				Tip(link, "Opens in your browser: " + address)
 		if len(self.result["findings"]) > MAX_SHOWN:
-			self.line("%d more aren't shown here. Copy steps and Save fix list have them all." % (len(self.result["findings"]) - MAX_SHOWN), above=8)
+			self.line("%d more are not shown here. Copy steps and Save fix list have them all." % (len(self.result["findings"]) - MAX_SHOWN), above=8)
 
 	def copy(self):
 		self.frame.clipboard_clear()

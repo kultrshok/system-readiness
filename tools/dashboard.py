@@ -12,7 +12,7 @@ import outputs
 import systems
 from systems import BLOCKED, PASSED, UNREACHED, WARNINGS, WORDS
 
-# good, warning and bad, checked for color blindness. Every chart also has words, so color is never the only sign
+# good, warning and bad, checked for color blindness. Charts also carry text labels, so color is never the only indicator
 COLORS = {PASSED: "#15803D", WARNINGS: "#F2B134", BLOCKED: "#B91C1C", UNREACHED: "#9CA3AF"}
 # from good to bad, the order inside every bar
 STACK = (PASSED, WARNINGS, BLOCKED, UNREACHED)
@@ -43,7 +43,7 @@ def split(rows, group):
 
 
 def openGates(rows):
-	"""[(gate name, systems where it's red, systems where it's a warning)], the most common first."""
+	"""[(gate name, systems where it is red, systems where it is a warning)], the most common first."""
 	found = {}
 	for row in rows:
 		for gate in (row["result"] or {"gates": []})["gates"]:
@@ -120,7 +120,7 @@ def page(rows, when):
 	good, percent = ready(rows)
 	counts = systems.count(rows)
 	out = ["<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>System readiness dashboard</title><style>%s</style></head><body>" % STYLE]
-	out.append("<header><h1>System readiness dashboard</h1><p>%s, made %s. Confidential: this shows what's wrong with your systems.</p></header><main>" % (e(gates.plural(len(rows), "system")), e(when.strftime("%Y-%m-%d %H:%M"))))
+	out.append("<header><h1>System readiness dashboard</h1><p>%s, made %s. Confidential: this shows what is wrong with your systems.</p></header><main>" % (e(gates.plural(len(rows), "system")), e(when.strftime("%Y-%m-%d %H:%M"))))
 	out.append("<div class=\"tiles\"><div class=\"tile\"><b>%d%%</b>ready: %d of %d</div>" % (percent, good, len(rows)))
 	out += ["<button class=\"tile\" aria-pressed=\"false\" data-key=\"state\" data-values=\"%s\" data-label=\"%s\"><b>%d</b><i class=\"dot\" style=\"background:%s\"></i>%s</button>" % (values([state]), e(WORDS[state]), counts[state], COLORS[state], e(WORDS[state])) for state in STACK]
 	out.append("</div><div class=\"grid\"><section class=\"card\"><h2>Where they are</h2><div class=\"pick\">")

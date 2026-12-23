@@ -18,21 +18,21 @@ GET, RESPONSE, BULK, REPORT = 0xA0, 0xA2, 0xA5, 0xA8
 MISSING = {0x80, 0x81, 0x82}
 MAX_ROWS = 20_000
 MAX_DATAGRAM = 65_535
-# hash name, length of the signature that's sent
+# hash name, length of the signature that is sent
 SIGNING = {"sha1": ("sha1", 12), "sha224": ("sha224", 16), "sha256": ("sha256", 24), "sha384": ("sha384", 32), "sha512": ("sha512", 48)}
 NOT_IN_TIME = "1.3.6.1.6.3.15.1.1.2.0"
 REPORTS = {
-	"1.3.6.1.6.3.15.1.1.1.0": "it doesn't support this security level",
-	NOT_IN_TIME: "its clock counter doesn't match",
-	"1.3.6.1.6.3.15.1.1.3.0": "it doesn't know this user name",
-	"1.3.6.1.6.3.15.1.1.4.0": "it doesn't recognize its own engine ID",
+	"1.3.6.1.6.3.15.1.1.1.0": "it does not support this security level",
+	NOT_IN_TIME: "its clock counter does not match",
+	"1.3.6.1.6.3.15.1.1.3.0": "it does not know this user name",
+	"1.3.6.1.6.3.15.1.1.4.0": "it does not recognize its own engine ID",
 	"1.3.6.1.6.3.15.1.1.5.0": "the authentication password or method is wrong",
 	"1.3.6.1.6.3.15.1.1.6.0": "the privacy password or method is wrong",
 }
 
 
 class SnmpError(Exception):
-	"""Why the device didn't answer over SNMP, worded for the person."""
+	"""Why the device did not answer over SNMP, worded for the person."""
 
 
 # ------------------------------------------------------------ BER, the way SNMP packs its values
@@ -66,7 +66,7 @@ def unpack(data, start=0):
 		if size & 128:
 			count = size & 127
 			if not 0 < count <= 4:
-				raise SnmpError("The answer isn't valid SNMP.")
+				raise SnmpError("The answer is not valid SNMP.")
 			size, at = int.from_bytes(data[at:at + count], "big"), at + count
 		if at + size > len(data):
 			raise SnmpError("The answer was cut off.")
@@ -198,7 +198,7 @@ class Client:
 				if login.get(key) and len(login[key]) < 8:
 					raise SnmpError("SNMPv3 passwords have at least 8 characters.")
 			if login.get("privPassword") and not login.get("authPassword"):
-				raise SnmpError("SNMPv3 can't encrypt without an authentication password.")
+				raise SnmpError("SNMPv3 cannot encrypt without an authentication password.")
 			self.hashName, self.signed = SIGNING[login.get("auth") or "sha256"]
 		try:
 			family, kind, _, _, address = socket.getaddrinfo(host, port, type=socket.SOCK_DGRAM)[0]
@@ -207,7 +207,7 @@ class Client:
 			# a connected socket only takes answers from this address
 			self.link.connect(address)
 		except (OSError, UnicodeError) as error:
-			raise SnmpError("%s can't be reached (%s)." % (host, error)) from error
+			raise SnmpError("%s cannot be reached (%s)." % (host, error)) from error
 
 	def close(self):
 		self.link.close()
@@ -226,7 +226,7 @@ class Client:
 				continue
 			except OSError as error:
 				raise SnmpError("%s refused the SNMP question (%s)." % (self.host, error.strerror or type(error).__name__)) from error
-		raise SnmpError("%s doesn't answer over SNMP. A wrong %s looks exactly the same as a blocked port." % (self.host, "user or password" if self.three else "community"))
+		raise SnmpError("%s does not answer over SNMP. A wrong %s looks exactly the same as a blocked port." % (self.host, "user or password" if self.three else "community"))
 
 	def ask(self, kind, oids, first=0, second=0):
 		"""[(oid, tag, value)] for one request."""
@@ -258,7 +258,7 @@ class Client:
 	def rows(self, body):
 		fields = unpackAll(body)
 		if len(fields) != 4:
-			raise SnmpError("The answer isn't valid SNMP.")
+			raise SnmpError("The answer is not valid SNMP.")
 		status = value(*fields[1])
 		if status:
 			raise SnmpError("%s answered with SNMP error %d." % (self.host, status))
@@ -350,7 +350,7 @@ class Client:
 
 	# ---- what the rest of the tool uses
 	def get(self, *oids):
-		"""Values in order, None for what isn't there."""
+		"""Values in order, None for what is not there."""
 		return [None if tag in MISSING else found for _, tag, found in self.ask(GET, oids)]
 
 	def walk(self, root):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # software: works out which CVEs apply to installed Windows programs and to the Windows build itself.
 """A program is matched to the CVE list through software_map.json first, then by its own name and publisher.
-Programs that can't be matched are reported as such: they were not checked, which is not the same as safe.
+Programs that cannot be matched are reported as such: they were not checked, which is not the same as safe.
 """
 
 import json
@@ -43,7 +43,7 @@ def isYear(text):
 
 
 def affected(version, row):
-	"""True, False, or None when the record covers every version and names no fix, or counts in years while the program doesn't."""
+	"""True, False, or None when the record covers every version and names no fix, or counts in years while the program does not."""
 	exact, startIncl, startExcl, endIncl, endExcl = row
 	if not isYear(version) and any(limit and isYear(limit) for limit in row):
 		return None
@@ -66,7 +66,7 @@ def loadMap():
 
 
 def productsFor(db, item, table):
-	"""(product ids, version, map entry) for an installed program. No ids means it isn't in the CVE list under a name we know."""
+	"""(product ids, version, map entry) for an installed program. No ids means it is not in the CVE list under a name we know."""
 	name = item["name"].lower()
 	shown = VERSION.search(item["version"])
 	inName = re.search(r"\d+(?:\.\d+)+[a-z]?", item["name"], re.IGNORECASE)
@@ -93,7 +93,7 @@ def productsFor(db, item, table):
 	for product in tries:
 		for number, vendor in db.execute("select id, vendor from products where part='a' and product=?", (product,)):
 			short = squash(re.sub(r"_project$", "", vendor))
-			# a shared product name isn't enough: the vendor has to show up in the program's name or publisher too
+			# a shared product name is not enough: the vendor has to show up in the program's name or publisher too
 			if len(short) > 1 and (squash(name).startswith(short) or squash(publisher).startswith(short) or short in publisherWords):
 				ids.append(number)
 	return ids, version, {}
@@ -132,7 +132,7 @@ def acceptedCves(lines):
 
 
 def scanNetwork(path, name, version, model):
-	"""(sure, unsure) CVEs of a network device's software, or None when the list doesn't know it.
+	"""(sure, unsure) CVEs of a network device's software, or None when the list does not know it.
 	Unsure are the ones that name other models, an extra module, or nothing that can be compared."""
 	sure, unsure, known = {}, {}, False
 	with closing(cve_feed.openList(path)) as db:
@@ -146,7 +146,7 @@ def scanNetwork(path, name, version, model):
 					if cve in hits and not any(sameModel(model, item) for item in models.split("\n")):
 						open[cve] = hits.pop(cve)
 			if name == "Check Point Gaia" or number and name == "F5 BIG-IP":
-				# hotfixes don't show in the version there, and not every BIG-IP runs every module
+				# hotfixes do not show in the version there, and not every BIG-IP runs every module
 				open, hits = open | hits, {}
 			sure |= hits
 			unsure |= open
@@ -181,7 +181,7 @@ def merge(hits):
 			old["parts"] += 1
 	merged = list(found.values())
 	for hit in merged:
-		# a newer copy beside this one means that the old one can simply go
+		# a newer side by side copy means the old one can be removed
 		major = hit["version"].split(".")[0]
 		newer = [other["version"] for other in merged if other["key"][0] == hit["key"][0] and other["version"].split(".")[0] == major and compare(other["version"], hit["version"]) > 0]
 		hit["newer"] = max(newer, key=versionKey) if newer and not hit["windows"] else ""
